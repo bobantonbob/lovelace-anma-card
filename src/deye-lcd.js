@@ -241,7 +241,8 @@
       M-4.35-8.95h8.7M-4.35 1.6h8.7M-7.05 11.7h14.1" fill="none" stroke="currentColor" stroke-width="1.18" stroke-linejoin="round"/>
     <rect x="-13.7" y="21" width="27.4" height="3.2" rx=".25" fill="currentColor"/>`,
     battery: `<rect x="-23" y="-9" width="44" height="21" rx="3" fill="none" stroke="currentColor" stroke-width="2.3"/>
-    <path d="M22-3h3v9h-3M-15-6 3-1-1-6 16 10-18-5 1 6z" fill="currentColor"/>`,
+    <path d="M22-3h3v9h-3Z" fill="currentColor"/>
+    <path d="M2-6 -7 3H0L-3 10 9 0H2L5-6Z" fill="currentColor"/>`,
     dual: [-7, 7].map(x => `<g transform="translate(${x} 0)"><rect x="-5.8" y="-9" width="11.6" height="24" rx="1.7" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M-2-11h4v2h-4m4 3-6 10h4l-2 7 6-10H0Z" fill="currentColor"/></g>`).join(""),
     house: `<path d="M-24-5 0-18l10 5v-5h5v8l9 5-2 3L0-14-22-2Z" fill="currentColor"/>
     <path d="M-18-1 0-11l18 10v21h-36zm10 5v12h6V4zm10 0v12h6V4zM-19 23h38l3 3h-44z" fill="currentColor" fill-rule="evenodd"/>`,
@@ -870,7 +871,7 @@
     .grid-outage text { fill:currentColor; font-size:11px; font-weight:650; text-anchor:middle; }
     .wire[data-disconnected] .grid-outage { display:inline; }
     .screen [role="button"] { cursor:pointer; }
-    .screen [role="button"]:focus-visible { outline:none; }
+    .screen [role="button"]:focus { outline:none; }
     .screen [role="button"]:focus-visible .hit { stroke:#346e30; stroke-width:1; stroke-dasharray:3 2; }
     [data-clock-tap],[data-open-about] { touch-action:manipulation; }
     .about { position:relative; width:100%; aspect-ratio:400/268; overflow:hidden; color:#f2f7f8; background:linear-gradient(135deg,#292461,#0b6269); text-align:start; }
