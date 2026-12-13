@@ -4,7 +4,11 @@
 
 Design on [ANMA Energy Platform](https://app.anma-electric.com.ua/), connect your Home Assistant entities and export your layout. Install **one HACS package** and use **`custom:anma-card`** for every view.
 
-**Latest release: 0.9.8** · [Download](https://github.com/bobantonbob/lovelace-anma-card/releases/latest) · [Configuration](docs/CONFIGURATION.md) · [Changelog](CHANGELOG.md)
+**Latest release: 0.9.9** · [Download](https://github.com/bobantonbob/lovelace-anma-card/releases/latest) · [Configuration](docs/CONFIGURATION.md) · [Changelog](CHANGELOG.md)
+
+## New in 0.9.9
+
+Fixed the malformed Classic Deye battery icon and the thick focus frame left after returning from Battery, Load or Grid. Keyboard navigation remains supported. Existing YAML and entity mappings do not need changes.
 
 ## New in 0.9.8
 

@@ -1,3 +1,8 @@
+## 0.9.9 — Deye battery icon and focus fixes
+
+- Fix malformed Classic Deye battery lightning icon (#1).
+- Suppress native SVG focus frame after returning from Battery, Load or Grid; retain keyboard focus indication (#2).
+
 ## 0.9.8 — Deye 5 kW support
 
 - Add the 5 kW inverter option to the LCD configuration selector.
