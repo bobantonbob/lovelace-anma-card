@@ -32,6 +32,7 @@
     energy_station: ['power_flow'],
     overview: ['flow', 'solar', 'battery', 'load', 'grid', 'weather', 'chart'],
     compact: ['solar', 'battery', 'load', 'grid'],
+    advisor: ['power_flow'],
     full: ['flow', 'solar', 'battery', 'load', 'grid', 'weather', 'solar_forecast', 'chart']
   };
 

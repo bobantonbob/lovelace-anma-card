@@ -2,6 +2,7 @@
 (function(root){
   'use strict';
   const Deye=root.AnmaDeyeBridge||(typeof require==='function'?require('./deye-bridge.js'):null);
+  const Advisor=root.AnmaAdvisor||(typeof require==='function'?require('./advisor.js'):null);
   const Station=root.AnmaEnergyStation||(typeof require==='function'?require('./energy-station.js'):null);
   const Cloud=root.AnmaCloudFlow||(typeof require==='function'?require('./cloud-flow.js'):null);
   const text=v=>typeof v==='string'?v.slice(0,200):'';
@@ -150,7 +151,7 @@
     raw=raw&&typeof raw==='object'?raw:{};
     const cloud=Cloud.normalize(raw.cloud);
     const unit=(v,i,prefix)=>({...iconConfig(v),chargeSource:['solar','grid','mixed','sensor'].includes(v?.chargeSource)?v.chargeSource:'sensor',chargeSourceEntity:text(v?.chargeSourceEntity),backgroundOpacity:opacity(v?.backgroundOpacity),capacityKw:rating(v?.capacityKw),name:text(v?.name)||`${prefix} ${i+1}`,image:image(v?.image),imageOpacity:v?.imageOpacity!=null&&Number.isFinite(Number(v.imageOpacity))?Math.max(0,Math.min(100,Number(v.imageOpacity))):25,power:powerValue(v?.power),soc:text(v?.soc),voltage:text(v?.voltage),temperature:text(v?.temperature),mppts:Array.isArray(v?.mppts)?v.mppts.slice(0,2).map(x=>({name:text(x?.name),power:powerValue(x?.power)})):[]});
-    return {deye:Deye.normalize(raw.deye),backdrop:['default','plaster','wood','cabinet','custom'].includes(raw.backdrop)?raw.backdrop:(raw.background?.image?'custom':'default'),panelOpacity:opacity(raw.panelOpacity,80),evName:text(raw.evName),cloud,station:Station.normalize(raw.station),nodeAppearance:Object.fromEntries(['grid','load','nonBackup','ev','solar','battery'].map(k=>[k,appearance(raw.nodeAppearance?.[k])])),background:raw.background&&typeof raw.background==='object'?background(raw.background):null,gridCapacityKw:rating(raw.gridCapacityKw),fit:raw.fit!==false,gridStatus:text(raw.gridStatus),gridOn:text(raw.gridOn)||'on,connected,online,1',gridOff:text(raw.gridOff)||'off,disconnected,offline,0',inverterStatus:text(raw.inverterStatus),inverterOn:text(raw.inverterOn)||'on,running,normal,online',inverterOff:text(raw.inverterOff)||'off,standby,offline',inverterFault:text(raw.inverterFault)||'error,fault,alarm',nonBackup:powerValue(raw.nonBackup),backupName:text(raw.backupName)||'EPS / Backup',nonBackupName:text(raw.nonBackupName)||'Grid / Non-backup',mode:['auto','day','night'].includes(raw.mode)?raw.mode:'auto',profile:['auto','desktop','tablet','mobile'].includes(raw.profile)?raw.profile:'auto',hideDetails:raw.hideDetails!==false,showEv:raw.showEv!==false,showNonBackup:raw.showNonBackup!==false,invertGrid:raw.invertGrid===true,invertBattery:raw.invertBattery===true,inverter:unit(raw.inverter,0,'Inverter'),batteries:(Array.isArray(raw.batteries)?raw.batteries:[{},{}]).slice(0,5).map((v,i)=>unit(v,i,'Battery')),strings:(Array.isArray(raw.strings)?raw.strings:Array.from({length:10},()=>({}))).slice(0,10).map((v,i)=>unit(v,i,'PV')),grid:powerValue(raw.grid),load:powerValue(raw.load),ev:powerValue(raw.ev)};
+    return {deye:Deye.normalize(raw.deye),backdrop:['default','plaster','wood','cabinet','custom'].includes(raw.backdrop)?raw.backdrop:(raw.background?.image?'custom':'default'),panelOpacity:opacity(raw.panelOpacity,80),evName:text(raw.evName),cloud,advisor:Advisor.normalize(raw.advisor),station:Station.normalize(raw.station),nodeAppearance:Object.fromEntries(['grid','load','nonBackup','ev','solar','battery'].map(k=>[k,appearance(raw.nodeAppearance?.[k])])),background:raw.background&&typeof raw.background==='object'?background(raw.background):null,gridCapacityKw:rating(raw.gridCapacityKw),fit:raw.fit!==false,gridStatus:text(raw.gridStatus),gridOn:text(raw.gridOn)||'on,connected,online,1',gridOff:text(raw.gridOff)||'off,disconnected,offline,0',inverterStatus:text(raw.inverterStatus),inverterOn:text(raw.inverterOn)||'on,running,normal,online',inverterOff:text(raw.inverterOff)||'off,standby,offline',inverterFault:text(raw.inverterFault)||'error,fault,alarm',nonBackup:powerValue(raw.nonBackup),backupName:text(raw.backupName)||'EPS / Backup',nonBackupName:text(raw.nonBackupName)||'Grid / Non-backup',mode:['auto','day','night'].includes(raw.mode)?raw.mode:'auto',profile:['auto','desktop','tablet','mobile'].includes(raw.profile)?raw.profile:'auto',hideDetails:raw.hideDetails!==false,showEv:raw.showEv!==false,showNonBackup:raw.showNonBackup!==false,invertGrid:raw.invertGrid===true,invertBattery:raw.invertBattery===true,inverter:unit(raw.inverter,0,'Inverter'),batteries:(Array.isArray(raw.batteries)?raw.batteries:[{},{}]).slice(0,5).map((v,i)=>unit(v,i,'Battery')),strings:(Array.isArray(raw.strings)?raw.strings:Array.from({length:10},()=>({}))).slice(0,10).map((v,i)=>unit(v,i,'PV')),grid:powerValue(raw.grid),load:powerValue(raw.load),ev:powerValue(raw.ev)};
   }
   const css=`
   .apf{--pf-bg:#101b25;--pf-panel:#15232f;--pf-ink:#eef5fa;--pf-muted:#9eb1c0;container-type:inline-size;container-name:powerflow;position:relative;isolation:isolate;box-sizing:border-box;width:100%;min-width:0;border:1px solid #334655;border-radius:18px;background:var(--pf-bg);color:var(--pf-ink);padding:16px;overflow:hidden;font:14px system-ui,sans-serif;grid-column:1/-1;display:flex;flex-direction:column;gap:10px}
@@ -185,6 +186,7 @@
   @media(max-height:500px){.apf-body .apf-core{flex:2.8}.apf-body .apf-solar,.apf-body .apf-batteries{flex:1}.apf-solar{grid-template-columns:repeat(var(--total),minmax(0,1fr))}.apf{padding:8px;gap:5px}.apf-head h2{font-size:14px}.apf-kicker,.apf-icon,.apf-node img,.apf-detail,.apf-energy,.apf-charge{display:none!important}.apf-body{gap:4px}.apf-core{row-gap:8px}.apf-node{gap:1px!important;padding:3px!important}.apf-node b{font-size:16px}.apf-node .apf-name{font-size:9px;line-height:12px}.apf-node .apf-state{font-size:8px!important;line-height:10px}.apf-caption{font-size:8px}}
   `;
   function render(layout,{uk=false,demo=false,hass=null,change=null}={}){
+    if(layout.template==='advisor')return Advisor.render(layout,{uk,demo,hass,change});
     if(layout.template==='energy_station')return Station.render(layout,{uk,demo,hass,change});
     if(layout.template==='cloud_flow')return Cloud.render(layout,{uk,demo,hass,change,normalizePower:normalize});
     if(root.customElements?.get('anma-deye-lcd'))return Deye.render(layout,{uk,demo,hass,change});
@@ -439,6 +441,7 @@
   }
   // Keep live nodes (and their animation timelines) across HA state updates.
   function update(host,layout,options={}){
+    if(layout.template==='advisor')return Advisor.update(host,layout,options);
     if(layout.template==='energy_station')return Station.update(host,layout,options);
     if(layout.template==='cloud_flow')return Cloud.update(host,layout,{...options,normalizePower:normalize});
     if(root.customElements?.get('anma-deye-lcd'))return Deye.update(host,layout,options);
@@ -465,6 +468,7 @@
   }
   function editor(raw,uk,onchange,{getStates=()=>null,legacyBackground=null,template=null,demoPreview=false,showEntityImport=true,systemName=''}={}){
     if((!template||template==='power_flow')&&root.customElements?.get('anma-deye-lcd'))return Deye.editor(raw,uk,onchange,{getStates});
+    if(template==='advisor')return Advisor.editor(raw?.advisor,uk,advisor=>onchange({...normalize(raw),advisor},false),getStates);
     if(template==='energy_station')return Station.editor(raw?.station,uk,(station,redraw)=>onchange({...normalize(raw),station},redraw),{getStates});
     const c=normalize(raw),n=(tag,txt)=>{const e=document.createElement(tag);if(txt)e.textContent=txt;return e;},tr=(en,ua)=>uk?ua:en;
     const box=n('details'),summary=n('summary',tr('Configure Power Flow','Налаштувати Power Flow')),form=n('div');form.className='apf-settings';box.className='apf-config';box.append(summary,form);const commit=(redraw=true)=>{const host=box.getRootNode();onchange(c,redraw);host.querySelectorAll('.apf-config').forEach(e=>e.open=true);};box.addEventListener('click',e=>e.stopPropagation());

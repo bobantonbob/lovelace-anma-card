@@ -4,7 +4,7 @@ const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const root=path.resolve(__dirname,'..');
 const images=path.join(root,'docs','images');
-const shot=(locator,name)=>locator.screenshot({path:path.join(images,name+'-0100.png'),animations:'disabled'});
+const shot=(locator,name)=>locator.screenshot({path:path.join(images,name+'-0110.png'),animations:'disabled'});
 (async()=>{
  const browser=await chromium.launch({channel:'msedge',headless:true});
  try{
@@ -12,12 +12,18 @@ const shot=(locator,name)=>locator.screenshot({path:path.join(images,name+'-0100
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(pathToFileURL(path.join(root,'preview.html')).href+'?view=energy_station');
   await page.evaluate(()=>{layouts.overview=AnmaDashboard.applyTemplate(layouts.full,'overview');layouts.compact=AnmaDashboard.applyTemplate(layouts.full,'compact');});
-  for(const [name,key] of [['energy-station','energy_station'],['cloud-flow','cloud_flow'],['overview','overview'],['compact','compact'],['full','full']]){
+  for(const [name,key] of [['advisor','advisor'],['energy-station','energy_station'],['cloud-flow','cloud_flow'],['overview','overview'],['compact','compact'],['full','full']]){
    for(const [width,height,suffix] of [[1440,1000,''],[390,844,'-phone']]){
     await page.setViewportSize({width,height});await page.evaluate(key=>show(key),key);
     await page.locator('anma-card').waitFor();
     await page.waitForTimeout(300);
     await shot(page.locator('main'),name+suffix);
+    if(key==='advisor'&&width===1440){
+      for(const tab of ['Forecast','System']){
+        await page.getByRole('button',{name:tab,exact:true}).click();
+        await shot(page.locator('main'),'advisor-'+tab.toLowerCase());
+      }
+    }
    }
   }
   await page.setViewportSize({width:1440,height:1000});

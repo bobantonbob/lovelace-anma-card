@@ -1,5 +1,11 @@
 ## 0.10.0 — Deye LCD 0.6: dimensional icons and personalized palettes
 
+## 0.11.0 — Energy Advisor
+
+Energy Advisor adds live power, reserve runtime, solar forecasts, MPPT and phase measurements, and battery diagnostics. Choose the new layout using the included advisor.yaml example or export a profile from an Advisor-enabled ANMA studio. Existing dashboards retain their layouts. Deye LCD stays at 0.6.
+
+Update via HACS, keep one ANMA Card resource and reload the browser. Manual installs can use the attached JavaScript module or ZIP. Set your actual sensor IDs and battery capacity before relying on estimates. No inverter commands are issued by Advisor.
+
 - New dimensional ANMA solar panel, pylon, battery, house and settings gear.
 - Dark, light and custom ANMA palette controls with visual background/accent pickers and contrast-aware foregrounds.
 - Persist appearance in the card layout, including exported YAML; the Classic theme and original entity mappings are retained.

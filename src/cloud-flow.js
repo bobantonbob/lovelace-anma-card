@@ -176,5 +176,5 @@
     if(settingsOpen){const panel=card.querySelector('.cf-settings');if(panel)panel.hidden=false;card.querySelector('.cf-connections')?.setAttribute('aria-expanded','true');}
     host.replaceChildren(card);return card;
   }
-  const api={runtimeHours,normalize,calculate,batteryState,read,weather,forecastType,layouts,sceneLayout,render,update};root.AnmaCloudFlow=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  const api={assets,crops,runtimeHours,normalize,calculate,batteryState,read,weather,forecastType,layouts,sceneLayout,render,update};root.AnmaCloudFlow=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

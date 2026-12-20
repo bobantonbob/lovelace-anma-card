@@ -1,5 +1,7 @@
 # Configuration
 
+[Energy Advisor setup and entity names](ADVISOR.md)
+
 ## Deye LCD 0.6 appearance
 
 In the Home Assistant card editor open Connections and choose Deye LCD appearance.
