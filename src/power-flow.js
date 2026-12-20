@@ -525,6 +525,7 @@
       for(const [key,en,ua] of [['airEntity','Air · required','Air · загальний, обов’язково'],['airRed','Air (red)','Air (red) · червоний'],['airYellow','Air (yellow)','Air (yellow) · жовтий']]){
         field(alarm,tr(en,ua),c.cloud,key);
         const input=alarm.querySelector('label:last-child input');
+        input.oninput=null; // Commit entity IDs on selection or blur, never per keystroke.
         input.setAttribute('list',sensors.id);input.placeholder='binary_sensor.…';
       }
       const captions=section('Names and captions','Назви й підписи');

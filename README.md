@@ -1,126 +1,143 @@
 # ANMA Energy Dashboards
 
-**Solar, storage, grid and home — one Home Assistant card, seven layouts including legacy analytics.**
+One Home Assistant card for solar generation, storage, grid power and household demand. Choose one of six layouts or keep an existing Full System Analytics dashboard.
 
-Design on [ANMA Energy Platform](https://app.anma-electric.com.ua/), connect your Home Assistant entities and export your layout. [Choose one installation method](#installation) and use `custom:anma-card` for every view.
+[Install the card](#installation) · [Download v0.13.1](https://github.com/bobantonbob/lovelace-anma-card/releases/tag/v0.13.1) · [Configuration](docs/CONFIGURATION.md) · [Changelog](CHANGELOG.md)
 
-**Latest release: 0.13.0 · Deye LCD 0.6** · [Download](https://github.com/bobantonbob/lovelace-anma-card/releases/latest) · [Configuration](docs/CONFIGURATION.md) · [Changelog](CHANGELOG.md)
+Build a layout on the [ANMA Energy Platform](https://app.anma-electric.com.ua/) or use an example from this repository. Each layout uses `custom:anma-card`. In the card editor, open **General → Card language** to follow Home Assistant or select English or Ukrainian. Use **⛶** to expand a dashboard and **Esc** to return. If native fullscreen is blocked, supported browsers expand the card within the tab.
 
-## Cloud Flow · Ukraine Alarm · 0.13.0
+## Choose a dashboard
 
-![Cloud Flow yellow alert with simulated states](docs/images/air-yellow.png)
+[Deye LCD](#deye-lcd) · [Energy Station](#energy-station) · [Cloud Flow](#cloud-flow) · [Energy Advisor](#energy-advisor) · [Energy flows](#energy-flows) · [Compact metrics](#compact-metrics) · [Legacy analytics](#full-system-analytics)
 
-**Configure it in the card itself.** In Home Assistant, edit the Cloud Flow card → **Cloud Flow · Connections → Ukraine Alarm → Show alert strip**. Select **Air**, **Air (red)** and **Air (yellow)** for one area, then save. Off by default. [Setup and troubleshooting in English and Ukrainian](docs/UKRAINE_ALARM.md).
+All screenshots use simulated readings and English labels. [Open the gallery](docs/SCREENSHOTS.md).
 
-**Налаштування прямо в картці.** Відкрийте редагування картки → **Cloud Flow · З’єднання → Ukraine Alarm → Показувати смужку тривоги**. Виберіть сенсори одного регіону й збережіть. Приберіть галочку, щоб сховати смужку. Вимкнення не змінює роботу інтеграції.
+### Deye LCD
 
-![Перемикач і поля сенсорів у редакторі](docs/images/air-settings.png)
+Read solar, grid, battery and load gauges together. Choose a dark, light, custom or classic display. Set your inverter model and Solarman prefix, then review the proposed entities before using controls. [LCD guide](docs/DEYE_LCD.md) · [Solarman mapping](docs/DEYE_ENTITY_MAPPING.md)
 
-![Mobile red alert, simulated](docs/images/air-red.png)
+![Deye LCD on desktop](docs/images/power_flow.png)
 
-These screenshots use simulated signals. Follow official alerts. Знімки демонстраційні. Стежте за офіційними оповіщеннями.
+<details>
+<summary>Phone view and additional screenshots</summary>
 
-All dashboards support **General → Card language → Automatic / English / Українська**. Мову кожної картки можна вибрати у розділі **Загальні → Мова картки**.
+<img src="docs/images/power_flow-phone.png" width="390" alt="Deye LCD on a phone">
 
-## Full screen on every dashboard · 0.12.1
+**Light palette**
 
-Select **⛶** to expand Deye LCD, Energy Advisor, Energy Station, Cloud Flow, Energy flows, Compact metrics or legacy Full System Analytics. Press **Esc** to return. If native fullscreen is blocked, supported browsers expand the card within the tab. Use the same button or Esc to exit.
+![Light palette](docs/images/deye-light.png)
 
-Hover over or touch the daily power chart to compare solar generation, home demand and forecast in one 15-minute interval. Values are in kW. A dash means there was no reading.
-
-![Advisor interval comparison](docs/images/advisor-hover-0120.png)
-
-## Energy Advisor
-
-![Energy Advisor live view](docs/images/advisor-0120.png)
-
-See how much energy remains above your reserve, compare production with home demand, and spot measurements approaching equipment limits. Start with the [YAML example](examples/advisor.yaml) and [sensor guide](docs/ADVISOR.md). The gallery uses simulated readings.
-
-## Deye LCD 0.6
-
-- Modern dimensional ANMA illustrations for solar, grid, battery, house and settings.
-- ANMA dark, light and custom palettes. Pick the LCD background and accent colors visually; the card adapts text for contrast. Classic remains available.
-- Colors are saved with the layout and exported to Home Assistant.
-- Expanded optional Deye SG0*LP1 Solarman entity profile, additional settings pages, calendar editing, shared communication/TOU controls and a local Grid editing guard.
-- Existing 0.9.9 battery icon and navigation fixes, 5 kW selection, fullscreen, history, entity mappings and staged Apply controls are retained.
-
-### Deye LCD appearance
-
-![ANMA LCD, dark palette](docs/images/deye-dark-0120.png)
-
-![ANMA LCD, light palette](docs/images/deye-light-0120.png)
-
-![ANMA LCD, custom blue palette](docs/images/deye-custom-0120.png)
-
-![Classic LCD](docs/images/deye-classic-0120.png)
-
-Open the card editor, choose Deye LCD under Connections, and use **Deye LCD appearance**. In the web studio, expand **Deye LCD appearance and bindings** below the preview. Select ANMA, then dark, light or custom. The custom color pickers also work directly.
-
-<img src="docs/images/deye-light-phone-0120.png" alt="Deye LCD light palette on a 390px phone" width="390">
-
-![Appearance editor](docs/images/deye-appearance-editor-0120.png)
-
-### Settings and Solarman
-
-![Deye LCD settings](docs/images/deye-settings-0120.png)
-
-![Battery settings](docs/images/deye-battery-settings-0120.png)
-
-![Grid settings](docs/images/deye-grid-settings-0120.png)
-
-![Supplementary Solarman settings](docs/images/deye-solarman-settings-0120.png)
-
-Enable the SG0*LP1 profile only for a matching, explicitly configured Solarman integration. The card uses existing Home Assistant entities and services; unbound or unavailable fields remain disabled. Settings are staged until Apply, with HA administrator permission and state readback. The local Grid editing guard is a UI safeguard and does not unlock inverter firmware. The profile is optional; no raw Modbus commands or firmware compatibility claims are supplied by the card.
-
-[Entity mapping guide](docs/DEYE_ENTITY_MAPPING.md) · [Deye LCD documentation](docs/DEYE_LCD.md)
-
-![Deye LCD 0.6 information](docs/images/deye-about-0120.png)
-
-## Current dashboard gallery
-
-Gallery images show the standalone card with synthetic demonstration readings. [Full screenshot gallery](docs/SCREENSHOTS.md)
-
-| View | Purpose |
-| --- | --- |
-| **Energy Station** | Configurable PV fields, individual batteries, GEN/AUX and appliance groups. |
-| **Deye LCD / Power Flow** | Inverter-style display, telemetry, charts and entity-based settings. |
-| **Cloud Flow** | Illustrated energy scene, weather and forecasts. |
-| **Energy flows** | Flow diagram and system measurements. |
-| **Compact metrics** | Essential readings in a concise layout. |
-| **Energy Advisor** | Live power, runtime, solar forecast, MPPT, phases and equipment profiles. |
-| **Full System Analytics (legacy)** | Flow overview, readings, weather, solar forecast and history. |
+</details>
 
 ### Energy Station
 
-![Energy Station desktop](docs/images/energy-station-0120.png)
+Follow individual PV strings, battery banks and load groups through the inverter. Use this layout to compare channels and see which circuits draw power.
 
-<img src="docs/images/energy-station-phone-0120.png" alt="Energy Station phone layout" width="300">
+![Energy Station on desktop](docs/images/energy_station.png)
+
+<details>
+<summary>Phone view</summary>
+
+<img src="docs/images/energy_station-phone.png" width="390" alt="Energy Station on a phone">
+
+</details>
 
 ### Cloud Flow
 
-![Cloud Flow desktop](docs/images/cloud-flow-0120.png)
+See the house, solar array, battery and grid in one illustrated scene. Add weather, a forecast or an EV when your installation supplies those readings. [Example configuration](examples/cloud-flow-card.yaml)
 
-<img src="docs/images/cloud-flow-phone-0120.png" alt="Cloud Flow phone layout" width="390">
+![Cloud Flow on desktop](docs/images/cloud-default.png)
 
-<img src="docs/images/cloud-rainy-0120.png" alt="Cloud Flow rain" width="420"> <img src="docs/images/cloud-snowy-0120.png" alt="Cloud Flow snow" width="420">
+#### Optional Ukraine Alarm strip
+
+Only Cloud Flow supports this strip. It is off by default. In Home Assistant, add [Ukraine Alarm](https://www.home-assistant.io/integrations/ukraine_alarm/) for your area. Edit the card, open **Cloud Flow → Connections → Ukraine Alarm** and check **Show alert strip**. Assign **Air**, **Air (red)** and **Air (yellow)** for the same area and save. Uncheck the box to hide the strip without losing your selections.
+
+![Cloud Flow with an inactive alert above the energy scene](docs/images/cloud_flow.png)
+
+[Setup, sensor IDs and troubleshooting](docs/UKRAINE_ALARM.md). The strip reflects Home Assistant data. Follow official alerts.
+
+<details>
+<summary>Phone view and additional screenshots</summary>
+
+<img src="docs/images/cloud_flow-phone.png" width="390" alt="Cloud Flow on a phone">
+
+**Card editor and sensor fields**
+
+![Card editor and sensor fields](docs/images/alarm-editor.png)
+
+**Yellow alert with the full dashboard**
+
+![Yellow alert with the full dashboard](docs/images/alarm-yellow.png)
+
+**Red alert on a phone**
+
+![Red alert on a phone](docs/images/alarm-red.png)
+
+</details>
+
+### Energy Advisor
+
+Check estimated battery runtime, generation and household demand. Hover or touch the daily power graph to compare readings for a 15-minute interval. The System tab compares measurements with configured limits. A dash means a value is missing. [Advisor guide](docs/ADVISOR.md) · [Example](examples/advisor.yaml)
+
+![Energy Advisor on desktop](docs/images/advisor.png)
+
+<details>
+<summary>Phone view and additional screenshots</summary>
+
+<img src="docs/images/advisor-phone.png" width="390" alt="Energy Advisor on a phone">
+
+**Power comparison by interval**
+
+![Power comparison by interval](docs/images/advisor-hover.png)
+
+**Forecast**
+
+![Forecast](docs/images/advisor-forecast.png)
+
+**System diagnostics**
+
+![System diagnostics](docs/images/advisor-system.png)
+
+</details>
 
 ### Energy flows
 
-![Energy flows desktop](docs/images/overview-0120.png)
+Trace power between solar, the inverter, the grid, storage and the house. Switch between Flow, Metrics, Weather and Chart to explore the same installation.
 
-<img src="docs/images/overview-phone-0120.png" alt="Energy flows phone layout" width="300">
+![Energy flows on desktop](docs/images/overview.png)
+
+<details>
+<summary>Phone view</summary>
+
+<img src="docs/images/overview-phone.png" width="390" alt="Energy flows on a phone">
+
+</details>
 
 ### Compact metrics
 
-![Compact metrics desktop](docs/images/compact-0120.png)
+Use a small panel for the readings you check most often. Compare generation, consumption, battery charge and grid power at a glance.
 
-<img src="docs/images/compact-phone-0120.png" alt="Compact metrics phone layout" width="300">
+![Compact metrics on desktop](docs/images/compact.png)
+
+<details>
+<summary>Phone view</summary>
+
+<img src="docs/images/compact-phone.png" width="390" alt="Compact metrics on a phone">
+
+</details>
 
 ### Full System Analytics
 
-![Full System Analytics](docs/images/full-0120.png)
+This legacy layout keeps existing installations working. It combines the flow diagram with metrics, weather and history. For new diagnostic dashboards, try Energy Advisor.
 
-<img src="docs/images/full-phone-0120.png" alt="Full System Analytics phone layout" width="300">
+![Full System Analytics on desktop](docs/images/full.png)
+
+<details>
+<summary>Phone view</summary>
+
+<img src="docs/images/full-phone.png" width="390" alt="Full System Analytics on a phone">
+
+</details>
 
 ## Installation
 
@@ -140,7 +157,7 @@ For later updates, open **Settings → Updates**. See the [Home Assistant Market
 1. Open [ANMA Dashboards](https://app.anma-electric.com.ua/uk/dashboards/), choose a layout and open **Files & Home Assistant**. Select the ANMA custom card export. Download **anma-card.js** or extract it from the full ZIP. Copy your exported card YAML separately.
 2. Create the folder `/config/www/anma/` in Home Assistant and copy **anma-card.js** into it. If you just created `www` for the first time, restart Home Assistant.
 3. Open **Settings → Dashboards → ⋮ → Resources**. Enable Advanced Mode in your profile if Resources is hidden.
-4. Select **Add resource**, enter `/local/anma/anma-card.js?v=0.13.0` for version 0.13.0 and choose **JavaScript module**. Use the version of the file you downloaded. Reload the browser.
+4. Select **Add resource**, enter `/local/anma/anma-card.js?v=0.13.1` for version 0.13.1 and choose **JavaScript module**. Use the version of the file you downloaded. Reload the browser.
 
 You can also download the [standalone JS](https://github.com/bobantonbob/lovelace-anma-card/releases/latest/download/anma-card.js) or [manual ZIP](https://github.com/bobantonbob/lovelace-anma-card/releases/latest/download/anma_dashboard_manual_install.zip) directly. No GitHub account or repository connection is required.
 
@@ -169,7 +186,7 @@ Appliance readings describe their parent group; they are not added to the parent
 
 ## Gallery and compatibility
 
-The new gallery uses current browser captures at desktop and phone widths. Historical release screenshots remain available with their previous release notes in [CHANGELOG.md](CHANGELOG.md).
+Earlier screenshots are available in the [release history](https://github.com/bobantonbob/lovelace-anma-card/releases).
 
 Modern container-query support is required. Forecast capabilities depend on your weather provider, and history needs recorded Home Assistant data. The platform backend, sensors and device integrations are not installed by this frontend card.
 

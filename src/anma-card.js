@@ -472,14 +472,15 @@ if (typeof window !== 'undefined') {
     const background=c.background||layout.background;
     if(background?.image){card.dataset.customBackground='true';landscape.style.backgroundImage='url('+JSON.stringify(background.image)+')';landscape.style.backgroundSize=background.fit||'cover';landscape.style.backgroundPosition=background.position||'center';landscape.style.opacity=(background.opacity??25)/100;}
     const head=n('header','cf-head'),brand=n('h2','','Cloud Flow'),name=n('span','cf-name',c.cloud.subtitle??layout.name??'');brand.append(name);const tools=n('div','cf-tools');head.append(brand,tools);card.append(head);
-    const air=c.cloud.showAirAlert?n('div','cf-air'):null;
-    if(air){
+    const air=n('div','cf-air');
+    function mountAir(){
       air.setAttribute('role','status');
       air.setAttribute('aria-live','polite');
-      card.append(air);
+      head.after(air);
     }
     function updateAir(){
-      if(!air)return;
+      if(!c.cloud.showAirAlert){air.remove();return;}
+      if(!air.parentNode){mountAir();}
       const level=airLevel(c.cloud,demo?null:live);
       const message={
         red:tr('⚠ Air alert · red','⚠ Повітряна тривога · червоний рівень'),
@@ -512,23 +513,29 @@ if (typeof window !== 'undefined') {
       const chrome=(air?.offsetHeight||0)+head.offsetHeight+weatherBox.offsetHeight+foot.offsetHeight+['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].reduce((v,k)=>v+(parseFloat(style[k])||0),0);
       const screenBottom=window.visualViewport?window.visualViewport.offsetTop+window.visualViewport.height:window.innerHeight;
       const available=Math.max(120,screenBottom-Math.max(0,bounds.top)-chrome-24);
-      const fit=c.fit!==false||card.matches(':fullscreen'),scale=Math.min(width/l.width,fit?available/l.height:Infinity);
-      viewport.style.height=l.height*scale+'px';stage.style.width=l.width+'px';stage.style.height=l.height+'px';stage.style.transform=`translateX(-50%) scale(${scale})`;svg.setAttribute('viewBox',`0 0 ${l.width} ${l.height}`);
+      const inset=phone?14:0;
+      const fit=c.fit!==false||card.matches(':fullscreen'),scale=Math.min(width/l.width,fit?available/(l.height+inset):Infinity);
+      stage.style.top=inset*scale+'px';viewport.style.height=(l.height+inset)*scale+'px';stage.style.width=l.width+'px';stage.style.height=l.height+'px';stage.style.transform=`translateX(-50%) scale(${scale})`;svg.setAttribute('viewBox',`0 0 ${l.width} ${l.height}`);
       for(const [kind,el] of Object.entries(objects)){const [x,y,w,h]=l[kind];el.style.left=x/l.width*100+'%';el.style.top=y/l.height*100+'%';el.style.width=w/l.width*100+'%';el.style.height=h/l.height*100+'%';if(c.cloud.icons[kind]){el.style.backgroundImage='url('+JSON.stringify(c.cloud.icons[kind])+')';el.style.backgroundSize='contain';el.style.backgroundPosition='center';el.dataset.custom='true';}else if(crops[kind]){const [sx,sy,cw,ch]=crops[kind];el.style.backgroundSize=`${1536/cw*100}% ${1024/ch*100}%`;el.style.backgroundPosition=`${sx/(1536-cw)*100}% ${sy/(1024-ch)*100}%`;}}
       for(const [kind,{el}] of Object.entries(labels)){const [x,y]=l[kind+'Label'];el.style.left=x/l.width*100+'%';el.style.top=y/l.height*100+'%';}
       runtime.style.left=(phone?75:165)/l.width*100+'%';runtime.style.top=(phone?490:650)/l.height*100+'%';
       const paths=phone?{solar:'M100 140L137 170Q145 175 145 187V210L174 225',grid:'M290 165L246 195Q238 200 238 210V225L210 235',battery:'M173 285L125 310Q114 317 110 330L94 340',home:'M188 285V307',nonBackup:'M262 165V270Q262 285 277 294L307 315V330'}:{solar:'M240 260L400 314L535 366',grid:'M978 270L800 320L680 360',battery:'M545 450L402 490L260 550',home:'M602 460V515',nonBackup:'M950 286L895 330L955 380Q975 393 975 420V470'};
       paths.ev=phone?(c.cloud.evGroup==='grid'?'M302 165H366V465H235V470':'M188 342V465'):(c.cloud.evGroup==='grid'?'M978 270H1160V730H760L705 675':'M602 460L730 520V620Q730 640 710 640H705');
-      for(const [key,e] of Object.entries(edges)){e.track.setAttribute('d',paths[key]);e.flow.setAttribute('d',paths[key]);for(const m of e.dots)m.setAttribute('path',paths[key]);}
+      for(const [key,e] of Object.entries(edges)){e.track.setAttribute('d',paths[key]);e.flow.setAttribute('d',paths[key]);for(const m of e.dots)if(m.getAttribute('path')!==paths[key])m.setAttribute('path',paths[key]);}
     }
     const power=v=>v===null?'—':Math.abs(v)>=1000?(Math.abs(v)/1000).toLocaleString(uk?'uk':'en',{maximumFractionDigits:2})+' '+tr('kW','кВт'):Math.round(Math.abs(v))+' '+tr('W','Вт');
     function setLabel(kind,value,detail,state){const label=labels[kind];label.value.textContent=value;label.detail.textContent=detail||'';label.el.dataset.state=state;objects[kind==='home'?'house':kind]?.setAttribute('data-state',state);}
     const knownState=v=>v===null?'unknown':Math.abs(v)<10?'idle':'online';
+    let lastWeather;
     function updateWeather(){
-      const w=weather(c.cloud,live?.states||{},demo,forecast),entry=conditions[w.condition];card.dataset.weather=w.condition;card.dataset.effects=String(c.cloud.effects&&w.condition!=='unknown');card.style.setProperty('--cf-effects',c.cloud.effectOpacity/100);
+      const w=weather(c.cloud,live?.states||{},demo,forecast),entry=conditions[w.condition];
+      const signature=JSON.stringify(w);
+      if(signature!==lastWeather){
+      lastWeather=signature;card.dataset.weather=w.condition;card.dataset.effects=String(c.cloud.effects&&w.condition!=='unknown');card.style.setProperty('--cf-effects',c.cloud.effectOpacity/100);
       weatherIcon.textContent=entry?.[0]||'◌';temperature.textContent=w.temperature===null?'—':w.temperature.toLocaleString(uk?'uk':'en',{maximumFractionDigits:1})+w.unit;condition.textContent=entry?.[uk?2:1]||tr('Choose a weather entity in Connections','Оберіть погодну сутність у З’єднаннях');forecastList.replaceChildren();
       if(c.cloud.showForecast)for(const item of w.items){const li=n('li'),date=new Date(item.datetime),time=n('time','',date.toLocaleString(uk?'uk':'en',w.forecastType==='daily'?{weekday:'short'}:{hour:'2-digit',minute:'2-digit',hour12:false}));li.style.whiteSpace='nowrap';time.dateTime=item.datetime;li.append(time,n('span','',conditions[item.condition]?.[0]||'◌'),n('b','',item.temperature===null?'—':Math.round(item.temperature)+w.forecastUnit));forecastList.append(li);}
       weatherNote.textContent=c.cloud.showForecast&&w.forecastEntity&&!w.items.length?tr('Forecast unavailable','Прогноз недоступний'):'';
+      }
       const conn=live?.connection,key=w.forecastEntity+':'+w.forecastType+':'+c.cloud.showForecast;
       if(key===subscriptionKey&&conn===connection)return;
       subscription?.();subscription=null;token={};const current=token;connection=conn;subscriptionKey=key;forecast=[];
@@ -563,6 +570,12 @@ if (typeof window !== 'undefined') {
       editor.open=true;settings.append(editor);card.append(settings);toggle.onclick=()=>{settings.hidden=!settings.hidden;toggle.setAttribute('aria-expanded',String(!settings.hidden));};tools.append(toggle);card.addEventListener('keydown',e=>{if(e.key==='Escape')close.click();});
     }
     let removalObserver;
+    card._cloudSetAir=(next,key)=>{
+      const config=normalize(next);
+      for(const field of ['showAirAlert','airEntity','airRed','airYellow'])c.cloud[field]=config[field];
+      card._cloudKey=key;
+      updateAir();place();
+    };
     card._cloudRefresh=refresh;card._cloudDispose=()=>{dead=true;card._cloudDisposed=true;token=null;subscription?.();subscription=null;resizeObserver?.disconnect();window.removeEventListener('resize',place);window.visualViewport?.removeEventListener('resize',place);card.removeEventListener('fullscreenchange',place);removalObserver?.disconnect();};card._cloudKey=JSON.stringify([layout.powerFlow,layout.theme,layout.name,layout.motion,uk,demo]);
     refresh();requestAnimationFrame(()=>{if(!card.isConnected)return;subscriptionKey='';refresh();place();resizeObserver=new ResizeObserver(place);resizeObserver.observe(viewport);resizeObserver.observe(weatherBox);if(air)resizeObserver.observe(air);window.addEventListener('resize',place);window.visualViewport?.addEventListener('resize',place);card.addEventListener('fullscreenchange',place);removalObserver=new MutationObserver(()=>{if(!card.isConnected)card._cloudDispose();});removalObserver.observe(card.getRootNode(),{childList:true,subtree:true});});
     return card;
@@ -5866,6 +5879,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
       for(const [key,en,ua] of [['airEntity','Air · required','Air · загальний, обов’язково'],['airRed','Air (red)','Air (red) · червоний'],['airYellow','Air (yellow)','Air (yellow) · жовтий']]){
         field(alarm,tr(en,ua),c.cloud,key);
         const input=alarm.querySelector('label:last-child input');
+        input.oninput=null; // Commit entity IDs on selection or blur, never per keystroke.
         input.setAttribute('list',sensors.id);input.placeholder='binary_sensor.…';
       }
       const captions=section('Names and captions','Назви й підписи');
@@ -7859,7 +7873,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
 (() => {
   'use strict';
 
-  const CARD_VERSION = '0.13.0';
+  const CARD_VERSION = '0.13.1';
   const EN = {
     'Стан системи':'System status', 'Помилки':'Errors', 'Стан АКБ':'Battery status', 'Електромобіль — потужність':'EV — power', 'Генератор — потужність':'Generator — power', 'Мова картки': 'Card language', 'Сонце': 'Solar', 'Дім': 'Home', 'Самоспоживання': 'Self-consumption', 'АКБ': 'Battery', 'Прогноз на 7 днів': '7-day forecast', 'Середньодобово': 'Daily average', 'Найкращий день': 'Best day', 'Мікроінвертор': 'Microinverter', 'MPPT МАТРИЦЯ': 'MPPT MATRIX', '✓ Оптимально': '✓ Optimal', 'Автоматично (Home Assistant)': 'Automatic (Home Assistant)',
     'Імпортувати макет ANMA / Import ANMA layout (.json)': 'Import ANMA layout (.json)',
@@ -8876,6 +8890,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
 
     setConfig(config) {
       if (!config) throw new Error('Invalid ANMA card configuration');
+      const previousLayout=this._layout;
       this._config = config;
       let rawLayout = config.layout || config;
       if (typeof rawLayout === 'string') {
@@ -8890,6 +8905,18 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
         try {
           this._layout = window.AnmaDashboard.validate(this._layout);
         } catch (_) {}
+      }
+      const next=this._layout;
+      if(previousLayout?.template==='cloud_flow'&&next.template==='cloud_flow'){
+        const scene=this.shadowRoot.querySelector('.cf-scene');
+        const withoutAir=layout=>{
+          const {showAirAlert,airEntity,airRed,airYellow,...cloud}=layout.powerFlow.cloud;
+          return JSON.stringify({...layout,powerFlow:{...layout.powerFlow,cloud}});
+        };
+        if(scene?._cloudSetAir&&!scene._cloudDisposed&&next.powerFlow?.cloud&&previousLayout.powerFlow?.cloud&&withoutAir(previousLayout)===withoutAir(next)){
+          scene._cloudSetAir(next.powerFlow.cloud,JSON.stringify([next.powerFlow,next.theme,next.name,next.motion,languageOf(next,this._hass)==='uk',false]));
+          return;
+        }
       }
       this._renderFullDashboard();
     }

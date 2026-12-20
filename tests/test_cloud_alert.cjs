@@ -13,6 +13,12 @@ const assert=require('node:assert/strict');
  window.feed=(values,connected=true)=>card.hass={connected,language:'uk',states:Object.fromEntries(ids.map((id,i)=>[id,{state:values[i],attributes:{friendly_name:'Тестовий регіон'}}]))};
  card.setConfig({layout:l});feed(['off','off','off']);
  if(card.shadowRoot.querySelector('.cf-air'))throw Error('default');
+ const scene=card.shadowRoot.querySelector('.cf-scene');
+ for(const change of [{showAirAlert:true},{airEntity:ids[0]},{airRed:ids[1]},{airYellow:ids[2]},{showAirAlert:false}]){
+   Object.assign(l.powerFlow.cloud,change);
+   card.setConfig({layout:l});feed(['off','off','off']);
+   if(!scene||scene!==card.shadowRoot.querySelector('.cf-scene'))throw Error('Scene replaced during alert edit');
+ }
  Object.assign(l.powerFlow.cloud,{showAirAlert:true,airEntity:ids[0],airRed:ids[1],airYellow:ids[2]});
  card.setConfig({layout:l});feed(['off','off','off']);
  });
@@ -29,7 +35,9 @@ const assert=require('node:assert/strict');
  for(const width of [320,390,768,1440]){
  await p.setViewportSize({width,height:850});await p.waitForTimeout(300);
  const a=await strip.boundingBox(),h=await p.locator('.cf-head').boundingBox(),v=await p.locator('.cf-viewport').boundingBox();
- console.log(width,a,await strip.innerText());
+ assert(v.height>150,'Dashboard missing beneath the alert');
+ const solar=await p.locator('.cf-node-label').first().boundingBox();
+ assert(solar.y>=v.y-1,'Top label clipped');
  assert(a.x>=0&&a.x+a.width<=width&&a.y>=h.y+h.height-1&&a.y+a.height<=v.y+1);
  }
  }finally{await b.close()}

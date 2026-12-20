@@ -1,5 +1,3 @@
-[Cloud Flow · Ukraine Alarm setup / Налаштування тривог](UKRAINE_ALARM.md)
-
 # Configuration
 
 [Energy Advisor setup and entity names](ADVISOR.md)
@@ -205,3 +203,8 @@ In Connections → battery, set reserve SOC and choose manual capacity or an ent
 For an entity, set `capacitySource` to `sensor` and `capacityEntity` to an energy sensor in Wh, kWh or MWh. Capacity means total battery energy, not remaining energy. Ah-only sensors cannot be used directly. Runtime hours = max(SOC − reserveSOC, 0) / 100 × capacity kWh / home load kW. Unknown inputs or load below 10 W show No data; reaching the reserve shows zero. The estimate excludes inverter losses, solar/grid assistance and future load changes.
 
 Custom scene icons accept transparent PNG/WebP files up to 2 MB, resized to a maximum of 512 pixels. Keep a transparent background; opaque images are rejected. Animated uploads are not preserved as animations.
+
+
+### Cloud Flow only
+
+[Optional Ukraine Alarm strip](UKRAINE_ALARM.md)

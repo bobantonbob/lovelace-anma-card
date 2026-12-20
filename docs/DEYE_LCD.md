@@ -52,7 +52,7 @@ and are never written to equipment.
 ## Binding and behavior
 
 `Basic Setting → Language Select` selects the card UI language: English or
-Українська. It is independent of inverter firmware language and works without
+Ukrainian. It is independent of inverter firmware language and works without
 an HA control entity or administrator access. Selection applies immediately,
 persists in `powerFlow.deye.ui_language` in the studio and has a per-card browser
 storage fallback for HA. Menus, editor labels, accessibility labels and runtime

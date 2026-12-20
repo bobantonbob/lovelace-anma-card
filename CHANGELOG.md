@@ -1,3 +1,7 @@
+## 0.13.1
+
+Cloud Flow keeps the scene mounted during alert edits. Entity changes apply on selection or blur. The [English gallery](docs/SCREENSHOTS.md) groups desktop and mobile views by dashboard.
+
 ## 0.13.0
 
 Optional Ukraine Alarm strip for Cloud Flow, bilingual setup guide and mobile examples. English and Ukrainian dashboard language selection, including Deye LCD.
@@ -108,8 +112,8 @@ Validated: entity mapping, staged writes, history, two-page navigation and fixed
 
 Deye LCD reproduces the inverter screen with 26 settings pages, Classic and dark/orange ANMA themes, English/Ukrainian labels, Gen Port indicators and grid outage status. Power gauges use a green-to-amber scale and a red nominal-power warning.
 
-![Deye LCD — ANMA theme](docs/images/deye-lcd-090.png)
-![Deye LCD settings](docs/images/deye-settings-090.png)
+
+
 
 The Power Flow template now opens Deye LCD. Existing entity mappings remain editable. New website layouts use Solarman `deye_` defaults; selecting LP1 or LP3/HP3 models fills one/three-phase bindings. These are naming presets: verify entity availability in your integration. Changes are staged until the checkmark is pressed; hardware acknowledgement depends on HA state readback. No live inverter writes were performed during validation.
 
@@ -117,7 +121,7 @@ The Power Flow template now opens Deye LCD. Existing entity mappings remain edit
 
 Cloud Flow has continuous two-layer rain and gently drifting snow, respects reduced motion, and supports custom transparent PNG/WebP equipment images fitted inside fixed object frames.
 
-![Cloud Flow snow preview](docs/images/cloud-snow-090.png)
+
 
 Screenshots use synthetic demonstration readings. Update the existing HACS resource; do not add a duplicate card resource. Existing Nixie artwork remains in the source bundle, but the Power Flow template now routes to Deye LCD.
 
@@ -253,7 +257,7 @@ After updating, fully reload Home Assistant and keep only one ANMA JavaScript re
 
 Validation: 14 Energy Station tests passed; JavaScript syntax and package validation passed.
 
-![Updated Energy Station with demonstration readings](https://raw.githubusercontent.com/bobantonbob/lovelace-anma-card/v0.6.0/docs/energy-station-telemetry.png)
+
 
 
 ## 0.5.0 — Energy Station telemetry beside devices

@@ -1,74 +1,128 @@
-# Current screenshot gallery — ANMA Card 0.12.0 / Deye LCD 0.6
+# Dashboard gallery
 
-Actual browser captures of the standalone package using synthetic demonstration readings.
+English desktop and phone captures from v0.13.1 with simulated readings.
 
-## Energy Advisor
+### Deye LCD
 
-![Interval comparison](images/advisor-hover-0120.png)
+Read solar, grid, battery and load gauges together. Choose a dark, light, custom or classic display. Set your inverter model and Solarman prefix, then review the proposed entities before using controls. [LCD guide](DEYE_LCD.md) · [Solarman mapping](DEYE_ENTITY_MAPPING.md)
 
-![Live](images/advisor-0120.png)
-![Forecast](images/advisor-forecast-0120.png)
-![System](images/advisor-system-0120.png)
-<img src="images/advisor-phone-0120.png" width="320" alt="Energy Advisor on mobile">
+![Deye LCD on desktop](images/power_flow.png)
 
-## Deye LCD palettes
 
-![Deye Dark](images/deye-dark-0120.png)
 
-![Deye Light](images/deye-light-0120.png)
 
-![Deye Custom](images/deye-custom-0120.png)
+<img src="images/power_flow-phone.png" width="390" alt="Deye LCD on a phone">
 
-![Deye Classic](images/deye-classic-0120.png)
+**Light palette**
 
-## Deye settings and appearance
+![Light palette](images/deye-light.png)
 
-![Deye Appearance Editor](images/deye-appearance-editor-0120.png)
 
-![Deye Settings](images/deye-settings-0120.png)
 
-![Deye Battery Settings](images/deye-battery-settings-0120.png)
+### Energy Station
 
-![Deye Grid Settings](images/deye-grid-settings-0120.png)
+Follow individual PV strings, battery banks and load groups through the inverter. Use this layout to compare channels and see which circuits draw power.
 
-![Deye Solarman Settings](images/deye-solarman-settings-0120.png)
+![Energy Station on desktop](images/energy_station.png)
 
-![Deye About](images/deye-about-0120.png)
 
-![Deye Light Phone](images/deye-light-phone-0120.png)
 
-![Deye Light Landscape](images/deye-light-landscape-0120.png)
 
-## Energy Station
+<img src="images/energy_station-phone.png" width="390" alt="Energy Station on a phone">
 
-![Energy Station](images/energy-station-0120.png)
 
-![Energy Station Phone](images/energy-station-phone-0120.png)
 
-## Cloud Flow
+### Cloud Flow
 
-![Cloud Flow](images/cloud-flow-0120.png)
+See the house, solar array, battery and grid in one illustrated scene. Add weather, a forecast or an EV when your installation supplies those readings. [Example configuration](../examples/cloud-flow-card.yaml)
 
-![Cloud Flow Phone](images/cloud-flow-phone-0120.png)
+![Cloud Flow on desktop](images/cloud-default.png)
 
-![Cloud Rainy](images/cloud-rainy-0120.png)
+#### Optional Ukraine Alarm strip
 
-![Cloud Snowy](images/cloud-snowy-0120.png)
+Only Cloud Flow supports this strip. It is off by default. In Home Assistant, add [Ukraine Alarm](https://www.home-assistant.io/integrations/ukraine_alarm/) for your area. Edit the card, open **Cloud Flow → Connections → Ukraine Alarm** and check **Show alert strip**. Assign **Air**, **Air (red)** and **Air (yellow)** for the same area and save. Uncheck the box to hide the strip without losing your selections.
 
-## Energy flows
+![Cloud Flow with an inactive alert above the energy scene](images/cloud_flow.png)
 
-![Overview](images/overview-0120.png)
+[Setup, sensor IDs and troubleshooting](UKRAINE_ALARM.md). The strip reflects Home Assistant data. Follow official alerts.
 
-![Overview Phone](images/overview-phone-0120.png)
 
-## Compact metrics
 
-![Compact](images/compact-0120.png)
 
-![Compact Phone](images/compact-phone-0120.png)
+<img src="images/cloud_flow-phone.png" width="390" alt="Cloud Flow on a phone">
 
-## Full System Analytics
+**Card editor and sensor fields**
 
-![Full](images/full-0120.png)
+![Card editor and sensor fields](images/alarm-editor.png)
 
-![Full Phone](images/full-phone-0120.png)
+**Yellow alert with the full dashboard**
+
+![Yellow alert with the full dashboard](images/alarm-yellow.png)
+
+**Red alert on a phone**
+
+![Red alert on a phone](images/alarm-red.png)
+
+
+
+### Energy Advisor
+
+Check estimated battery runtime, generation and household demand. Hover or touch the daily power graph to compare readings for a 15-minute interval. The System tab compares measurements with configured limits. A dash means a value is missing. [Advisor guide](ADVISOR.md) · [Example](../examples/advisor.yaml)
+
+![Energy Advisor on desktop](images/advisor.png)
+
+
+
+
+<img src="images/advisor-phone.png" width="390" alt="Energy Advisor on a phone">
+
+**Power comparison by interval**
+
+![Power comparison by interval](images/advisor-hover.png)
+
+**Forecast**
+
+![Forecast](images/advisor-forecast.png)
+
+**System diagnostics**
+
+![System diagnostics](images/advisor-system.png)
+
+
+
+### Energy flows
+
+Trace power between solar, the inverter, the grid, storage and the house. Switch between Flow, Metrics, Weather and Chart to explore the same installation.
+
+![Energy flows on desktop](images/overview.png)
+
+
+
+
+<img src="images/overview-phone.png" width="390" alt="Energy flows on a phone">
+
+
+
+### Compact metrics
+
+Use a small panel for the readings you check most often. Compare generation, consumption, battery charge and grid power at a glance.
+
+![Compact metrics on desktop](images/compact.png)
+
+
+
+
+<img src="images/compact-phone.png" width="390" alt="Compact metrics on a phone">
+
+
+
+### Full System Analytics
+
+This legacy layout keeps existing installations working. It combines the flow diagram with metrics, weather and history. For new diagnostic dashboards, try Energy Advisor.
+
+![Full System Analytics on desktop](images/full.png)
+
+
+
+
+<img src="images/full-phone.png" width="390" alt="Full System Analytics on a phone">
