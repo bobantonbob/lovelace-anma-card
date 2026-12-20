@@ -1,14 +1,22 @@
-# ANMA Energy Dashboards
+# ANMA Energy Dashboards for Home Assistant
 
-One Home Assistant card for solar generation, storage, grid power and household demand. Choose one of six layouts or keep an existing Full System Analytics dashboard.
+ANMA is a custom Lovelace card for Home Assistant. Track solar PV generation, battery charge, grid imports and home consumption on a phone, tablet or wall display. Use your existing sensors to recreate a Deye inverter LCD, follow animated power flows or estimate battery runtime.
+
+| What do you want to see? | Start here |
+| --- | --- |
+| Deye inverter display and Solarman sensor bindings | [Deye LCD](#deye-lcd) |
+| Individual PV strings, batteries and load groups | [Energy Station](#energy-station) |
+| A house with animated rain, snow, your own photos and an optional air alert | [Cloud Flow](#cloud-flow) |
+| Battery runtime, solar forecast, MPPT and phase diagnostics | [Energy Advisor](#energy-advisor) |
+| Power flow diagram, weather and history | [Energy flows](#energy-flows) |
+| Large readings for a small display | [Compact metrics](#compact-metrics) |
+| An existing combined layout | [Full System Analytics](#full-system-analytics) |
 
 [Install the card](#installation) · [Download v0.13.1](https://github.com/bobantonbob/lovelace-anma-card/releases/tag/v0.13.1) · [Configuration](docs/CONFIGURATION.md) · [Changelog](CHANGELOG.md)
 
 Build a layout on the [ANMA Energy Platform](https://app.anma-electric.com.ua/) or use an example from this repository. Each layout uses `custom:anma-card`. In the card editor, open **General → Card language** to follow Home Assistant or select English or Ukrainian. Use **⛶** to expand a dashboard and **Esc** to return. If native fullscreen is blocked, supported browsers expand the card within the tab.
 
 ## Choose a dashboard
-
-[Deye LCD](#deye-lcd) · [Energy Station](#energy-station) · [Cloud Flow](#cloud-flow) · [Energy Advisor](#energy-advisor) · [Energy flows](#energy-flows) · [Compact metrics](#compact-metrics) · [Legacy analytics](#full-system-analytics)
 
 All screenshots use simulated readings and English labels. [Open the gallery](docs/SCREENSHOTS.md).
 
@@ -31,7 +39,7 @@ Read solar, grid, battery and load gauges together. Choose a dark, light, custom
 
 ### Energy Station
 
-Follow individual PV strings, battery banks and load groups through the inverter. Use this layout to compare channels and see which circuits draw power.
+Follow individual PV strings, battery banks and load groups through the inverter. Use this layout to compare channels and see which circuits draw power. [Energy Station example](examples/energy-station.yaml)
 
 ![Energy Station on desktop](docs/images/energy_station.png)
 
@@ -47,6 +55,22 @@ Follow individual PV strings, battery banks and load groups through the inverter
 See the house, solar array, battery and grid in one illustrated scene. Add weather, a forecast or an EV when your installation supplies those readings. [Example configuration](examples/cloud-flow-card.yaml)
 
 ![Cloud Flow on desktop](docs/images/cloud-default.png)
+
+#### Weather, forecasts and custom photos
+
+**Rain** | **Snow with a simulated yellow alert**
+:---: | :---:
+[![Cloud Flow with animated rain and an hourly weather forecast](docs/images/weather-rainy.png)](docs/images/weather-rainy.png) | [![Snow and an optional Ukraine Alarm strip above the entire energy dashboard](docs/images/weather-snowy.png)](docs/images/weather-snowy.png)
+
+Select a `weather.*` entity in **Cloud Flow · Connections → Cloud Flow · weather and atmosphere**. Rain and snow follow current conditions. Adjust the intensity or turn the effects off while keeping the forecast. The independent alert strip can appear in any weather.
+
+**Sunny weather** | **Uploaded background at 85% visibility**
+:---: | :---:
+[![Sunny solar dashboard with a three-period forecast](docs/images/weather-sunny.png)](docs/images/weather-sunny.png) | [![Cloud Flow with an uploaded landscape behind live readings](docs/images/custom-sky.png)](docs/images/custom-sky.png)
+
+Under **Scene background**, upload a photo or enter its URL. Under **Custom equipment images**, replace individual illustrations with your own panels, inverter, battery, grid, non-backup load or EV. The energy readings and connections stay in place.
+
+[Open the illustrated setup guide](docs/CLOUD_FLOW_GUIDE.md) · [Weather configuration reference](docs/CONFIGURATION.md#cloud-flow-weather)
 
 #### Optional Ukraine Alarm strip
 
@@ -102,7 +126,7 @@ Check estimated battery runtime, generation and household demand. Hover or touch
 
 ### Energy flows
 
-Trace power between solar, the inverter, the grid, storage and the house. Switch between Flow, Metrics, Weather and Chart to explore the same installation.
+Trace power between solar, the inverter, the grid, storage and the house. Switch between Flow, Metrics, Weather and Chart to explore the same installation. For historical charts, check that Home Assistant records the selected sensors.
 
 ![Energy flows on desktop](docs/images/overview.png)
 
@@ -115,7 +139,7 @@ Trace power between solar, the inverter, the grid, storage and the house. Switch
 
 ### Compact metrics
 
-Use a small panel for the readings you check most often. Compare generation, consumption, battery charge and grid power at a glance.
+Use a small panel for the readings you check most often. Compare generation, consumption, battery charge and grid power at a glance. Use the layout editor to choose widgets for the readings you have.
 
 ![Compact metrics on desktop](docs/images/compact.png)
 

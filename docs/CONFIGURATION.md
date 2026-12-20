@@ -155,6 +155,8 @@ The displayed battery kWh is usable energy above `reserveSoc`: total capacity ×
 
 ## Cloud Flow weather
 
+[Visual guide to rain, snow, forecasts, custom photos and alert sensors](CLOUD_FLOW_GUIDE.md)
+
 Version 0.7.0 stores these options in `layout.powerFlow.cloud`. Select them under **Connections → Cloud Flow · weather and atmosphere**.
 
 | Field | Purpose | Default |

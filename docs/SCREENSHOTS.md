@@ -38,6 +38,22 @@ See the house, solar array, battery and grid in one illustrated scene. Add weath
 
 ![Cloud Flow on desktop](images/cloud-default.png)
 
+#### Weather, forecasts and custom photos
+
+**Rain** | **Snow with a simulated yellow alert**
+:---: | :---:
+[![Cloud Flow with animated rain and an hourly weather forecast](images/weather-rainy.png)](images/weather-rainy.png) | [![Snow and an optional Ukraine Alarm strip above the entire energy dashboard](images/weather-snowy.png)](images/weather-snowy.png)
+
+Select a `weather.*` entity in **Cloud Flow · Connections → Cloud Flow · weather and atmosphere**. Rain and snow follow current conditions. Adjust the intensity or turn the effects off while keeping the forecast. The independent alert strip can appear in any weather.
+
+**Sunny weather** | **Uploaded background at 85% visibility**
+:---: | :---:
+[![Sunny solar dashboard with a three-period forecast](images/weather-sunny.png)](images/weather-sunny.png) | [![Cloud Flow with an uploaded landscape behind live readings](images/custom-sky.png)](images/custom-sky.png)
+
+Under **Scene background**, upload a photo or enter its URL. Under **Custom equipment images**, replace individual illustrations with your own panels, inverter, battery, grid, non-backup load or EV. The energy readings and connections stay in place.
+
+[Open the illustrated setup guide](CLOUD_FLOW_GUIDE.md) · [Weather configuration reference](CONFIGURATION.md#cloud-flow-weather)
+
 #### Optional Ukraine Alarm strip
 
 Only Cloud Flow supports this strip. It is off by default. In Home Assistant, add [Ukraine Alarm](https://www.home-assistant.io/integrations/ukraine_alarm/) for your area. Edit the card, open **Cloud Flow → Connections → Ukraine Alarm** and check **Show alert strip**. Assign **Air**, **Air (red)** and **Air (yellow)** for the same area and save. Uncheck the box to hide the strip without losing your selections.
