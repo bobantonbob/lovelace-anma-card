@@ -1148,7 +1148,19 @@
   // Used by both the editor and the exported HA bundle: same nodes, edges and coordinates.
   // A bounded presentation viewport; every existing widget remains reachable.
   function prepareFlowViewport(canvas,layout,{uk=false}={}){
+    canvas.querySelector('.anma-compact-expand')?.remove();
+    canvas.classList.toggle('anma-compact-view',layout.template==='compact');
+    if(layout.template==='compact'){
+      const button=document.createElement('button');
+      button.type='button';button.className='anma-compact-expand';button.textContent='⛶';
+      button.title=uk?'На весь екран':'Full screen';button.setAttribute('aria-label',button.title);
+      button.onclick=()=>canvas.matches(':fullscreen')?document.exitFullscreen():canvas.requestFullscreen();
+      canvas.prepend(button);
+    }
     const mobileStyle=document.createElement('style');mobileStyle.textContent=`
+      .anma-compact-expand{grid-column:1/-1;justify-self:end;margin-left:auto;background:#112431;border:1px solid #385366;color:white;border-radius:12px;width:42px;height:42px;font-size:24px;cursor:pointer}
+      .anma-compact-view:fullscreen{padding:16px;background:var(--card-background-color,#0c131e);overflow:auto!important;align-content:start}
+
       .db-compact-group{container-type:inline-size;container-name:metrics}
       .anma-shared-weather{container-type:inline-size;container-name:forecast}
       .anma-energy-chart{container-type:inline-size;container-name:energychart}

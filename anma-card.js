@@ -581,7 +581,8 @@ if (typeof window !== 'undefined') {
     for(const [k,v] of Object.entries(c.sensors||{})){
       if((Object.hasOwn(base,k)||/^(pv([1-9]|[12]\d|3[0-2])|l[123])[va]$/.test(k))&&/^sensor\.[a-z0-9_]+$/.test(v))sensors[k]=clean(v);
     }
-    return {profiles,sensors,strings,channels,reserve:c.reserve!=null&&+c.reserve>=0&&+c.reserve<=100?+c.reserve:20,
+    const limits=Object.fromEntries(['ac','high','amps','charge','discharge','max'].map(k=>[k,positive(c.limits?.[k])]));
+    return {limits,profiles,sensors,strings,channels,reserve:c.reserve!=null&&+c.reserve>=0&&+c.reserve<=100?+c.reserve:20,
       phaseLimit:positive(c.phaseLimit),capacity:positive(c.capacity),invertBattery:!!c.invertBattery,invertGrid:!!c.invertGrid,
       palette:['dark','light'].includes(c.palette)?c.palette:'auto'};
   }
@@ -599,7 +600,7 @@ if (typeof window !== 'undefined') {
   function calculate(layout,hass,demo=false){
     const c=normalize(layout.powerFlow?.advisor),[inv,bat,panel]=c.profiles;
     const read=(k,u=base[k])=>demo?demoData[k]??null:reading(hass?.states?.[c.sensors[k]||layout.bindings?.[k]],u);
-    const limit=k=>demo?demoLimits[k]??null:value(inv,k);
+    const limit=k=>demo?demoLimits[k]??null:(value(inv,k)??(inv?.blocked?null:c.limits[k]??null));
     const capacity=demo?18:c.capacity||value(bat,'capacity');
     const signed=(k,rev)=>read(k)==null?null:read(k)*(rev&&!demo?-1:1);
     const power=signed('battery_power',c.invertBattery), grid=signed('grid_power',c.invertGrid);
@@ -622,7 +623,7 @@ if (typeof window !== 'undefined') {
     const caps=dir?[limit(dir),demo?null:value(bat,dir)].filter(Number.isFinite):[];
     add('BAT',amps==null?null:Math.abs(amps),caps.length?Math.min(...caps):null,'A');
     add('BAT',read('battery_voltage'),limit('max'),'V',limit('min'));
-    for(let i=1;i<=(limit('phases')===1?1:3);i++){
+    for(let i=1;i<=(limit('phases')===1?1:limit('phases')===3||c.sensors.l3v||c.sensors.l3a?3:c.sensors.l2v||c.sensors.l2a?2:1);i++){
       add('L'+i,read('l'+i+'a','A'),demo?25:c.phaseLimit,'A');
       add('L'+i,read('l'+i+'v','V'),null,'V');
     }
@@ -639,6 +640,11 @@ if (typeof window !== 'undefined') {
   .adv,.adv-editor{--bg:#0c131e;--panel:#182330;--ink:#f1f6ff;--muted:#acbdd0;--line:#344456;--green:#52e679;--orange:#ffa34e;--blue:#76bcff;--purple:#bca4ff;--red:#ff827d;color:var(--ink);font:14px/1.42 system-ui,sans-serif;box-sizing:border-box}
   .adv.light,.adv.light .adv-editor{--bg:#edf3fa;--panel:white;--ink:#152237;--muted:#465e72;--line:#ccd9e6;--green:#087843;--orange:#b94d00;--blue:#1764ad;--purple:#6642b6;--red:#bd2136}
   .adv{container-type:inline-size;background:var(--bg)!important;grid-column:1/-1;width:100%!important;max-width:100%;height:auto!important;min-width:0;padding:clamp(8px,1.1vw,18px)!important;border-radius:18px;display:block!important;text-align:left;overflow:auto}
+  .adv:fullscreen{width:100vw!important;height:100dvh!important;max-height:none!important;overflow:auto!important;border-radius:0}
+  .adv .av-expand{background:var(--panel);border:1px solid var(--line);color:var(--ink);font:24px system-ui;cursor:pointer;width:42px;height:42px;border-radius:12px}
+  .adv .av-hover{position:relative;touch-action:pan-y;cursor:crosshair}
+  .adv .av-tooltip{position:absolute;top:4px;background:var(--bg);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 18px #0004;border-radius:10px;font-size:12px;padding:9px;pointer-events:none;width:178px;max-width:100%;z-index:2}
+  .adv .av-tooltip div{display:flex;justify-content:space-between;gap:4px}
   .adv *,.adv-editor *{box-sizing:border-box;min-width:0}
   .adv .av-head,.adv .av-row,.adv .av-tabs,.adv .av-key{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
   .adv .av-head{margin-bottom:14px}.adv .av-brand{font-size:clamp(16px,2.1cqw,26px);font-weight:750;letter-spacing:-.04em}
@@ -702,6 +708,9 @@ if (typeof window !== 'undefined') {
     input(settings,t('Ліміт фази, А','Phase limit, A'),'phaseLimit');
     input(settings,t('Інвертувати АКБ (+ розряд)','Invert battery (+ discharge)'),'invertBattery','checkbox');
     input(settings,t('Інвертувати мережу (+ імпорт)','Invert grid (+ import)'),'invertGrid','checkbox');
+    const references=group(t('Межі з паспорта · для відсутніх значень','Datasheet references · missing values only'));
+    const limitLabels={ac:'AC · W',high:'MPPT max · V',amps:'I max / MPPT · A',charge:t('Заряд · A','Charge · A'),discharge:t('Розряд · A','Discharge · A'),max:'BAT max · V'};
+    for(const [key,name] of Object.entries(limitLabels))input(references,name,key,'number',c.limits);
     const api=layout&&document.getElementById('dashboard-app')?.dataset.catalogUrl;
     const channels=input(settings,'MPPT','channels');channels.max=32;channels.min=1;channels.step=1;
     if(api){
@@ -827,13 +836,51 @@ if (typeof window !== 'undefined') {
     });
     const wrap=el('div');
     wrap.innerHTML=`<svg class="av-graph" viewBox="0 0 660 215" fill="var(--muted)" font-size="14" role="img" aria-label="24 h · kW">${svg}</svg>`;
+    wrap.className='av-hover';
+    const plot=wrap.querySelector('svg'),tip=el('div','av-tooltip');
+    plot.querySelectorAll('title').forEach(n=>n.remove());
+    const cursor=document.createElementNS(plot.namespaceURI,'rect');
+    Object.entries({y:25,height:155,width:592/96,fill:'var(--ink)','fill-opacity':.17,stroke:'var(--ink)','stroke-width':.6}).forEach(([k,v])=>cursor.setAttribute(k,v));
+    plot.append(cursor);tip.hidden=true;cursor.style.display='none';wrap.append(tip);
+    const clock=i=>String(Math.floor(i/4)).padStart(2,'0')+':'+String(i%4*15).padStart(2,'0');
+    function hide(){tip.hidden=true;cursor.style.display='none';cache.slot=null;}
+    function inspect(i){
+      cache.slot=i;cursor.setAttribute('x',x(i));cursor.style.display='';
+      tip.replaceChildren(el('b','',clock(i)+' – '+clock(i+1)));
+      [t('Сонце','Solar'),t('Дім','Home'),t('Прогноз','Forecast')].forEach((name,j)=>{
+        const row=el('div','',name),v=curves[j]?.[i];
+        row.style.color=colors[j];row.append(el('b','',Number.isFinite(v)?fmt(v,2)+' kW':'—'));tip.append(row);
+      });
+      tip.hidden=false;
+      const at=plot.getScreenCTM();
+      const pos=at?at.e+at.a*x(i+.5)-wrap.getBoundingClientRect().left:wrap.clientWidth*i/96;
+      tip.style.left=Math.max(0,Math.min(wrap.clientWidth-tip.offsetWidth,pos+(i<48?10:-tip.offsetWidth-10)))+'px';
+    }
+    wrap.onpointerdown=wrap.onpointermove=e=>{
+      const m=plot.getScreenCTM();if(!m)return;
+      const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());
+      if(point.x<42||point.x>634||point.y<25||point.y>180)return hide();
+      inspect(Math.min(95,Math.floor((point.x-42)*96/592)));
+    };
+    wrap.onpointerleave=e=>{if(e.pointerType==='mouse')hide();};
+    wrap.onpointercancel=hide;
     box.append(wrap,legend);
+    if(cache.slot!=null)requestAnimationFrame(()=>{if(wrap.isConnected&&cache.slot!=null)inspect(cache.slot);});
   }
   function render(layout,{uk=false,demo=false,hass=null,change=null}={}){
     const t=(ua,en)=>uk?ua:en,card=el('section','adv db-widget-box'),head=el('div','av-head'),tabs=el('div','av-tabs'),grid=el('div','av-grid');
     card.dataset.size='full';
     const cache={},pill=el('span','av-pill'),tools=el('div','av-row apf-tools');
     let tab=0;
+    const expand=el('button','av-expand','⛶');expand.type='button';
+    expand.title=t('На весь екран','Full screen');expand.setAttribute('aria-label',expand.title);
+    expand.onclick=async()=>{
+      try{
+        if(card.matches(':fullscreen'))await document.exitFullscreen();
+        else await card.requestFullscreen();
+      }catch{expand.title=t('Браузер заблокував повний екран','Fullscreen unavailable');}
+    };
+    tools.append(expand);
     head.append(el('div','av-brand','ANMA Energy Advisor'),tabs,tools);tools.append(pill);
     card.append(el('style','',css),head,grid);
     [t('Зараз','Live'),t('Прогноз','Forecast'),t('Система','System')].forEach((name,i)=>{
@@ -912,7 +959,11 @@ if (typeof window !== 'undefined') {
           const pct=r.max&&r.v!=null?100*r.v/r.max:null;
           line.style.color='var(--'+({over:'red',below:'orange',near:'orange',normal:'green',unknown:'blue',missing:'muted'}[r.state])+')';
           bar.style.width=Math.min(100,Math.max(0,pct||0))+'%';track.append(bar);
-          line.append(el('b','',r.name),el('span','',fmt(r.v)+' / '+(r.min?fmt(r.min)+'–':'')+fmt(r.max)+' '+r.u),track,el('span','',pct==null?'—':fmt(pct,0)+'%'));limits.append(line);
+          if(pct==null){
+            track.style.cssText='height:auto;background:none;grid-column:3/5;font-size:11px;text-align:right';
+            track.textContent=r.v==null?t('Немає даних','No data'):t('Без межі','No limit');
+          }
+          line.append(el('b','',r.name),el('span','',fmt(r.v)+' / '+(r.min?fmt(r.min)+'–':'')+fmt(r.max)+' '+r.u),track,...(pct==null?[]:[el('span','',fmt(pct,0)+'%')]));limits.append(line);
         }
         limits.append(el('small','',t('Вимір / межа · риска означає відсутність даних','Reading / limit · dash means unavailable')));
         const actions=section(t('Рекомендації','Energy actions')),notes=el('div','av-notes');actions.append(notes);
@@ -7031,7 +7082,19 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
   // Used by both the editor and the exported HA bundle: same nodes, edges and coordinates.
   // A bounded presentation viewport; every existing widget remains reachable.
   function prepareFlowViewport(canvas,layout,{uk=false}={}){
+    canvas.querySelector('.anma-compact-expand')?.remove();
+    canvas.classList.toggle('anma-compact-view',layout.template==='compact');
+    if(layout.template==='compact'){
+      const button=document.createElement('button');
+      button.type='button';button.className='anma-compact-expand';button.textContent='⛶';
+      button.title=uk?'На весь екран':'Full screen';button.setAttribute('aria-label',button.title);
+      button.onclick=()=>canvas.matches(':fullscreen')?document.exitFullscreen():canvas.requestFullscreen();
+      canvas.prepend(button);
+    }
     const mobileStyle=document.createElement('style');mobileStyle.textContent=`
+      .anma-compact-expand{grid-column:1/-1;justify-self:end;margin-left:auto;background:#112431;border:1px solid #385366;color:white;border-radius:12px;width:42px;height:42px;font-size:24px;cursor:pointer}
+      .anma-compact-view:fullscreen{padding:16px;background:var(--card-background-color,#0c131e);overflow:auto!important;align-content:start}
+
       .db-compact-group{container-type:inline-size;container-name:metrics}
       .anma-shared-weather{container-type:inline-size;container-name:forecast}
       .anma-energy-chart{container-type:inline-size;container-name:energychart}
@@ -7717,7 +7780,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
 (() => {
   'use strict';
 
-  const CARD_VERSION = '0.11.0';
+  const CARD_VERSION = '0.12.0';
   const EN = {
     'Стан системи':'System status', 'Помилки':'Errors', 'Стан АКБ':'Battery status', 'Електромобіль — потужність':'EV — power', 'Генератор — потужність':'Generator — power', 'Мова картки': 'Card language', 'Сонце': 'Solar', 'Дім': 'Home', 'Самоспоживання': 'Self-consumption', 'АКБ': 'Battery', 'Прогноз на 7 днів': '7-day forecast', 'Середньодобово': 'Daily average', 'Найкращий день': 'Best day', 'Мікроінвертор': 'Microinverter', 'MPPT МАТРИЦЯ': 'MPPT MATRIX', '✓ Оптимально': '✓ Optimal', 'Автоматично (Home Assistant)': 'Automatic (Home Assistant)',
     'Імпортувати макет ANMA / Import ANMA layout (.json)': 'Import ANMA layout (.json)',

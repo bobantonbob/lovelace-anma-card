@@ -1,5 +1,11 @@
 ## 0.10.0 — Deye LCD 0.6: dimensional icons and personalized palettes
 
+## 0.12.0
+
+Full screen across all seven layouts, including Energy Advisor and Compact metrics. Hover or touch the daily graph to compare home demand, solar output and forecast for the same 15-minute interval. Values are power samples in kW. Missing readings and missing limits now have separate labels. Optional manual references fill missing ratings. Unbound extra phases are hidden when no three-phase profile is selected. Deye LCD remains 0.6.
+
+Update via Marketplace or HACS and reload the browser. For manual installs replace the module and update its resource URL to ?v=0.12.0. Keep one active ANMA Card resource.
+
 ## 0.11.0 — Energy Advisor
 
 Energy Advisor adds live power, reserve runtime, solar forecasts, MPPT and phase measurements, and battery diagnostics. Choose the new layout using the included advisor.yaml example or export a profile from an Advisor-enabled ANMA studio. Existing dashboards retain their layouts. Deye LCD stays at 0.6.

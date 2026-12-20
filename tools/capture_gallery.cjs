@@ -4,7 +4,7 @@ const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const root=path.resolve(__dirname,'..');
 const images=path.join(root,'docs','images');
-const shot=(locator,name)=>locator.screenshot({path:path.join(images,name+'-0110.png'),animations:'disabled'});
+const shot=(locator,name)=>locator.screenshot({path:path.join(images,name+'-0120.png'),animations:'disabled'});
 (async()=>{
  const browser=await chromium.launch({channel:'msedge',headless:true});
  try{
@@ -19,6 +19,11 @@ const shot=(locator,name)=>locator.screenshot({path:path.join(images,name+'-0110
     await page.waitForTimeout(300);
     await shot(page.locator('main'),name+suffix);
     if(key==='advisor'&&width===1440){
+      const pt=await page.locator('.av-graph').evaluate(s=>{const m=s.getScreenCTM();return [m.e+m.a*340,m.f+m.d*90]});
+      await page.mouse.move(...pt);
+      await page.locator('.av-tooltip:visible').waitFor({timeout:3000});
+      await shot(page.locator('main'),'advisor-hover');
+      await page.mouse.move(0,0);
       for(const tab of ['Forecast','System']){
         await page.getByRole('button',{name:tab,exact:true}).click();
         await shot(page.locator('main'),'advisor-'+tab.toLowerCase());

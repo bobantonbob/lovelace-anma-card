@@ -17,6 +17,12 @@ Under layout.powerFlow.advisor, set capacity to total battery bank kWh, reserve 
 
 Runtime uses energy above reserve divided by measured discharge. Charging or discharge below 10 W gives no estimate. Battery health, changes in load and conversion losses can change runtime.
 
+## Full screen and chart inspection
+
+Select **⛶** to expand the dashboard. Hover or touch the plot for the interval and all available series. Each actual value is the last recorded power sample in that quarter hour. It is not an energy total.
+
+Starting with 0.12.0 the equipment editor accepts optional references under layout.powerFlow.advisor.limits. Use ac (W), high (upper tracking voltage in V), amps (A per MPPT), charge and discharge (A), and max (battery upper voltage in V). Use the exact equipment datasheet. Verified inverter fields take precedence. No limit means a reading exists without a reference. No data means the measurement is missing. Phase voltage is shown as a reading only.
+
 ## Forecast
 
 Home Assistant history supplies today's power readings in browser local time, sampled into 15-minute intervals. Gaps remain empty. The forecast curve needs Solcast detailedForecast entries with period_start and pv_estimate in kW. Daily totals alone do not provide a curve.
