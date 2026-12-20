@@ -2,7 +2,7 @@
 
 **Solar, storage, grid and home — one Home Assistant card, seven layouts including legacy analytics.**
 
-Design on [ANMA Energy Platform](https://app.anma-electric.com.ua/), connect your Home Assistant entities and export your layout. Install one HACS package and use `custom:anma-card` for every view.
+Design on [ANMA Energy Platform](https://app.anma-electric.com.ua/), connect your Home Assistant entities and export your layout. [Choose one installation method](#installation) and use `custom:anma-card` for every view.
 
 **Latest release: 0.11.0 · Deye LCD 0.6** · [Download](https://github.com/bobantonbob/lovelace-anma-card/releases/latest) · [Configuration](docs/CONFIGURATION.md) · [Changelog](CHANGELOG.md)
 
@@ -98,21 +98,42 @@ All images show the 0.11.0 standalone card with synthetic demonstration readings
 
 <img src="docs/images/full-phone-0110.png" alt="Full System Analytics phone layout" width="300">
 
-## Install with HACS
+## Installation
 
-1. Open **HACS → Custom repositories**.
-2. Add `https://github.com/bobantonbob/lovelace-anma-card`, category **Dashboard**.
-3. Find **ANMA Energy Dashboards** and download it.
-4. Check the resource `/hacsfiles/lovelace-anma-card/anma-card.js`, type **JavaScript module**.
-5. Add a Manual card and paste the YAML exported by ANMA, or use an example.
+Choose **one** method for your Home Assistant instance. All layouts use the same `anma-card.js` module. If you already have the card, update it through the method you used originally.
 
-Every dashboard uses `type: custom:anma-card`. Its `layout.template` selects the view. Cloud Flow's images are embedded in the resource, so it needs no extra asset downloads or card installation.
+### 1. Home Assistant Marketplace (recommended)
 
-This is a HACS custom repository; inclusion in the default HACS catalog is a separate review.
+1. Open **Settings → Marketplace** and search for **ANMA Energy Dashboards**.
+2. If it is missing, select **Add from link** and paste `https://github.com/bobantonbob/lovelace-anma-card`. Connect GitHub if prompted, choose **Dashboard** if asked, then select **Add**.
+3. Open **ANMA Energy Dashboards**, select **Install** and confirm the version. Reload Home Assistant in your browser.
+4. If you manage dashboard resources in YAML, use the resource entry shown during installation. Otherwise, check the automatically registered resource before adding anything.
 
-### Manual installation
+For later updates, open **Settings → Updates**. See the [Home Assistant Marketplace guide](https://www.home-assistant.io/integrations/marketplace/).
 
-Download **anma-card.js**, or the manual-install ZIP, from the release. Copy the JS file to `/config/www/anma/anma-card.js`. Register `/local/anma/anma-card.js?v=0.11.0` as a JavaScript module. Update your existing ANMA resource when upgrading and keep one active resource.
+### 2. Manual installation from ANMA (no repository connection)
+
+1. Open [ANMA Dashboards](https://app.anma-electric.com.ua/uk/dashboards/), choose a layout and open **Files & Home Assistant**. Select the ANMA custom card export. Download **anma-card.js** or extract it from the full ZIP. Copy your exported card YAML separately.
+2. Create the folder `/config/www/anma/` in Home Assistant and copy **anma-card.js** into it. If you just created `www` for the first time, restart Home Assistant.
+3. Open **Settings → Dashboards → ⋮ → Resources**. Enable Advanced Mode in your profile if Resources is hidden.
+4. Select **Add resource**, enter `/local/anma/anma-card.js?v=0.11.0` for version 0.11.0 and choose **JavaScript module**. Use the version of the file you downloaded. Reload the browser.
+
+You can also download the [standalone JS](https://github.com/bobantonbob/lovelace-anma-card/releases/latest/download/anma-card.js) or [manual ZIP](https://github.com/bobantonbob/lovelace-anma-card/releases/latest/download/anma_dashboard_manual_install.zip) directly. No GitHub account or repository connection is required.
+
+**Manual updates** — replace the file in the same folder and edit the existing resource URL to change `?v=` to the new version. Reload the browser. The exported YAML contains your layout and sensor bindings. Keep it when updating the module.
+
+### 3. HACS (for installations still using HACS)
+
+1. Open **HACS → ⋮ → Custom repositories**.
+2. Add `https://github.com/bobantonbob/lovelace-anma-card` under **Dashboard**.
+3. Find **ANMA Energy Dashboards**, select **Download** and reload the browser.
+4. Check for the JavaScript module `/hacsfiles/lovelace-anma-card/anma-card.js`. Keep any version parameters HACS adds. Use HACS for subsequent updates.
+
+### Add the card to your dashboard
+
+After any of the three methods, open **Edit dashboard → Add card → Manual**. Paste the card YAML exported by ANMA or start with the [Energy Advisor example](examples/advisor.yaml). Replace the example sensor IDs, then save. Every layout uses `type: custom:anma-card`. The `layout.template` field selects the view.
+
+**Still seeing an older version?** Check **Settings → Dashboards → ⋮ → Resources**. Keep one active ANMA Card module. If you switched methods, remove obsolete manual or test resource entries after checking the new one. Leave unrelated cards and your dashboard YAML in place. Hard-refresh the browser.
 
 ## Connect your readings
 
