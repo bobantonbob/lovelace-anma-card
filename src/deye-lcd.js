@@ -4,13 +4,34 @@
   const cardTag = "anma-deye-lcd";
   if (customElements.get(cardTag)) return;
 
-  const version = "0.5";
+  const version = "0.6";
   const models = [5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
   const themes = [
     { value: "classic", label: "КЛАСіК" },
     { value: "anma", label: "ANMA" },
   ];
+  const palettes = [
+    { value: "dark", label: "Темна / Dark" },
+    { value: "light", label: "Світла / Light" },
+    { value: "custom", label: "Власна / Custom" },
+  ];
+  const hexColor = (value, fallback) => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+  function colorLuminance(hex) {
+    const channels = hex.slice(1).match(/../g).map(channel => parseInt(channel, 16) / 255);
+    const [r, g, b] = channels.map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  function appearance(config) {
+    const palette = palettes.some(option => option.value === config.lcd_palette) ? config.lcd_palette : "dark";
+    const background = palette === "custom" ? hexColor(config.lcd_background_color, "#f4f6f8") : "#f4f6f8";
+    const accent = palette === "custom" ? hexColor(config.lcd_accent_color, "#b34c00") : "#b34c00";
+    const luminance = colorLuminance(background);
+    const ink = luminance > 0.179 ? "#101820" : "#f8fafc";
+    const accentLuminance = colorLuminance(accent);
+    const contrast = (Math.max(luminance, accentLuminance) + 0.05) / (Math.min(luminance, accentLuminance) + 0.05);
+    return { palette, background, accent, ink, accentInk: contrast >= 4.5 ? accent : ink };
+  }
   const phaseOptions = [
     { value: "1", label: "1 фаза" },
     { value: "3", label: "3 фази" },
@@ -81,6 +102,8 @@
     settingBindings.push([`TOU ${i}`,[[`tou_${i}_charging`,'select',`Program ${i} Charging · Grid / Generator / Both`]]]);
     const field=settingBindings.flatMap(([,fs])=>fs).find(f=>f[0]===`tou_${i}_time`);if(field)field[1]=['select','time'];
   }
+  settingBindings.push(['SG0*LP1 · shared LCD settings', [['lcd_comm_settings', 'number', 'LCD communication settings · register 330']]]);
+  settingBindings.push(['SG0*LP1 · weekly schedule', [['lcd_tou_settings', 'number', 'TOU weekdays · register 248']]]);
   const settingFields = settingBindings.flatMap(([, fields]) => fields);
   const bindingDomains = Object.fromEntries(settingFields.map(([name, domain]) => [name, domain]));
   const batteryChoices = {
@@ -225,6 +248,76 @@
       `<path d="M-2.9-12.6-2.65-16.1Q-2.6-16.7-2-16.7h4q.6 0 .65.6l.25 3.5Z" transform="rotate(${index * 30})"/>`
     ).join("")}
     <circle r="3.45"/>`;
+  const anmaIconDefinitions = `
+    <linearGradient id="anma-icon-metal" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#f2f7fa"/><stop offset=".48" stop-color="#a9bdca"/><stop offset="1" stop-color="#668296"/>
+    </linearGradient>
+    <linearGradient id="anma-icon-metal-side" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#839dad"/><stop offset="1" stop-color="#364e61"/>
+    </linearGradient>
+    <linearGradient id="anma-icon-glass" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#4b95c3"/><stop offset=".48" stop-color="#286189"/><stop offset="1" stop-color="#183449"/>
+    </linearGradient>
+    <linearGradient id="anma-icon-accent" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#ffe1ad"/><stop offset=".42" style="stop-color:var(--anma-icon-accent,#ff8a32)"/><stop offset="1" style="stop-color:var(--anma-icon-accent-shadow,#a84315)"/>
+    </linearGradient>
+    <radialGradient id="anma-icon-sun" cx=".3" cy=".25" r=".8">
+      <stop stop-color="#fff3bc"/><stop offset=".48" stop-color="#ffc964"/><stop offset="1" style="stop-color:var(--anma-icon-accent,#ff8a32)"/>
+    </radialGradient>
+    <linearGradient id="anma-icon-house-front" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#f6f8f9"/><stop offset="1" stop-color="#b0c2cc"/>
+    </linearGradient>
+    <linearGradient id="anma-icon-gauge-shadow" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#182c3d" stop-opacity=".3"/><stop offset="1" stop-color="#182c3d" stop-opacity=".015"/>
+    </linearGradient>`;
+  const anmaIcons = {
+    solar: `<ellipse cx="1" cy="24" rx="24" ry="3.7" fill="url(#anma-icon-gauge-shadow)"/>
+      <g transform="translate(-15 -17)">
+        <path d="M0-10v-3M0 10v3M-10 0h-3M10 0h3M-7.1-7.1l-2.2-2.2M7.1-7.1l2.2-2.2M-7.1 7.1l-2.2 2.2" stroke="var(--anma-icon-accent,#ff8a32)" stroke-width="1.7"/>
+        <circle r="7.2" fill="url(#anma-icon-sun)" stroke="#c17b30" stroke-width=".65"/>
+        <path d="M-4-1a5 5 0 0 1 4-4" fill="none" stroke="#fff7df" stroke-width="1.2"/>
+      </g>
+      <path d="M-7 13v8l-7 2 2 2 20-4-2-2-7 1v-8" fill="url(#anma-icon-metal-side)" stroke="#334c5f" stroke-width="1"/>
+      <path d="M-23-1 15-11 27 9-11 21-23 1z" fill="#28465b" stroke="#243d50" stroke-width=".8"/>
+      <path d="M-23-3 15-13 27 7-11 19z" fill="url(#anma-icon-glass)" stroke="url(#anma-icon-metal)" stroke-width="2.2"/>
+      <path d="M-10.3-6.3 1.7 15M2.3-9.7l12 21M-17 4 21-6M-13 11 25 1" fill="none" stroke="#a0c9dc" stroke-opacity=".86" stroke-width=".95"/>
+      <path d="M-20-2 13-11 17-4-16 5z" fill="#dbf5ff" fill-opacity=".13"/>
+      <path d="M-22-3 15-13" stroke="#f5fbff" stroke-width="1.2"/>`,
+    grid: `<ellipse cx="1" cy="25" rx="23" ry="3.6" fill="url(#anma-icon-gauge-shadow)"/>
+      <path d="M-3-24 5-25 21 20 13 24 0-18-13 24-22 20-7-25z" fill="url(#anma-icon-metal-side)" stroke="#314b5b" stroke-width=".8"/>
+      <path d="M-7-24h9L16 23h-5L-3-18l-14 41h-5z" fill="url(#anma-icon-metal)" stroke="#364e61" stroke-width=".8"/>
+      <path d="M-4-20 3-21 13 19M-5-19-18 20" stroke="#eff7fb" stroke-width=".85"/>
+      <path d="M-13-7 8-12M-11-13 11-2M-17 8 13 13M-14 3 10 19M-17 22 18 20" fill="none" stroke="#314d62" stroke-width="2.3"/>
+      <path d="M-13-7 8-12M-17 8 13 13M-17 22 18 20" stroke="#b7cbd7" stroke-width=".7"/>
+      <path d="M-21-13 15-18 22-15-14-10zM-26 2 19-5 26-1-19 6z" fill="url(#anma-icon-metal)" stroke="#3b5668" stroke-width=".85"/>
+      <path d="M-21-12v7M16-17v7M-25 4v7M22-2v7" stroke="url(#anma-icon-accent)" stroke-width="2.4"/>
+      <path d="M-24-8h6M13-13h6M-28 8h6M19 2h6" stroke="#263e51" stroke-width="1.35"/>`,
+    house: `<ellipse cx="0" cy="25" rx="26" ry="4" fill="url(#anma-icon-gauge-shadow)"/>
+      <path d="M-22 21-7 27 25 16 11 10z" fill="url(#anma-icon-metal-side)" stroke="#415c6c" stroke-width=".7"/>
+      <path d="M-18-3 0-18 18-3v22L0 25-18 18z" fill="url(#anma-icon-house-front)" stroke="#3e5565" stroke-width=".9"/>
+      <path d="M0-18 18-3 23-10 23 14 0 25V-3z" fill="#839ba9" stroke="#3e5565" stroke-width=".9"/>
+      <path d="M-21-4-3-22 5-25 26-9 18-4 0-17-18 0z" fill="url(#anma-icon-accent)" stroke="#944322" stroke-width=".85"/>
+      <path d="M-3-22 5-25 26-9 19-8z" fill="#ffe0a0" fill-opacity=".55"/>
+      <path d="M0-17 18-4 26-9" fill="none" stroke="#9f4c29" stroke-width="1"/>
+      <path d="M8-20v-5l5-2 4 3v10" fill="url(#anma-icon-metal)" stroke="#536b78" stroke-width=".9"/>
+      <path d="M17-24v9l-4-3v-9z" fill="#587384"/>
+      <path d="M-13 3-6 0v10l-7 3z" fill="url(#anma-icon-glass)" stroke="#546e7e" stroke-width="1.1"/>
+      <path d="M-9.5 1.5v10M-13 8l7-3" stroke="#d9e9f0" stroke-width=".75"/>
+      <path d="M6 9 15 6v13l-9 4z" fill="url(#anma-icon-glass)" stroke="#405a6d" stroke-width="1"/>
+      <path d="M7 10 14 8v2l-7 2z" fill="#e9f8fb" fill-opacity=".3"/>
+      <circle cx="12.5" cy="15" r=".85" fill="#ffce79"/>`,
+    battery: `<ellipse cx="0" cy="20" rx="24" ry="3.3" fill="url(#anma-icon-gauge-shadow)"/>
+      <path d="M-22-4-13-9 19-9 24-5 24 12 15 17-19 17-23 13z" fill="url(#anma-icon-metal-side)" stroke="#304b5e" stroke-width="1"/>
+      <path d="M-22-4-13-9 19-9 24-5 17-1-20 0z" fill="url(#anma-icon-metal)" stroke="#738b99" stroke-width=".65"/>
+      <rect x="-23" y="-4" width="42" height="21" rx="3.6" fill="url(#anma-icon-metal)" stroke="#344d60" stroke-width="1"/>
+      <rect x="-20" y="-1" width="35" height="15" rx="2.2" fill="#20394c" stroke="#718d9d" stroke-width=".8"/>
+      <path d="M19 1h5l4-2v7l-4 3h-5z" fill="url(#anma-icon-accent)" stroke="#9c4a23" stroke-width=".65"/>
+      <rect x="-17.5" y="1.4" width="8" height="10" rx="1.1" fill="url(#anma-icon-accent)"/><rect x="-7.5" y="1.4" width="8" height="10" rx="1.1" fill="url(#anma-icon-accent)" fill-opacity=".76"/>
+      <path d="M8 0.4 3 7h4l-1 5.5 8-8H9l2-4z" fill="#ffe2a2"/>
+      <path d="M-20-2h34" stroke="#f8fcff" stroke-width=".8" stroke-opacity=".85"/>`,
+    dual: `<ellipse cx="0" cy="18" rx="20" ry="2.5" fill="url(#anma-icon-gauge-shadow)"/>
+      ${[-10,10].map(x=>`<g transform="translate(${x} 0)"><path d="M-8-8-4-11H7l3 3v23l-4 3H-5l-3-3z" fill="url(#anma-icon-metal-side)" stroke="#304b5e" stroke-width=".7"/><rect x="-8" y="-8" width="15" height="25" rx="2.2" fill="url(#anma-icon-metal)" stroke="#344d60" stroke-width=".85"/><path d="M-4-11h7v3h-7z" fill="url(#anma-icon-accent)"/><rect x="-5.5" y="-5" width="10" height="18" rx="1.2" fill="#294354"/><path d="M1-3-4 5h4l-2 5 7-8H1z" fill="url(#anma-icon-accent)"/></g>`).join('')}`,
+  };
   const icons = {
     solar: `<g transform="translate(-10.6 -8.2)" fill="currentColor">
       <circle r="11.15"/>${sunRays}
@@ -344,31 +437,7 @@
       <rect x="-5.3" y="-9" width="10.6" height="24" rx="1.8" fill="url(#deye-technika-icon-light)" stroke="#2e4840" stroke-width="1.1"/>
       <path d="M-2-11h4v2h-4zM-1 0l-3 5.6h3l-.9 4.5 4.6-6.1H.1L1.1 0z" fill="url(#deye-technika-icon-dark)"/>
     </g>`).join("") : technikaIcons[icon];
-    // Optical bounds stay within each dial; the battery leaves room above for SOC.
-    const anmaIcons={
-      solar:`<circle cx="-13" cy="-15" r="6" fill="#ff8a32" stroke="none"/>
-        <path d="M-13-26v2M-24-15h2M-21-23l2 2M-5-23l-2 2M-2-15h-2" stroke="#ff8a32"/>
-        <path d="M-19-4H19L24 16H-24Z" fill="#303840"/>
-        <path d="M-7-4l-2 20M7-4l2 20M-21 3h42M-22 10h44" stroke="#ff8a32" stroke-width="1.3"/>
-        <path d="M-5 16v7M5 16v7M-12 23h24"/><path d="M-18-2h10" stroke="#ffffff" stroke-opacity=".45" stroke-width=".8"/>`,
-      grid:`<path d="M-5-24H5L16 23H-16Z" fill="#303840"/>
-        <path d="M-17-12H17M-23 0H23M-20 23H20"/>
-        <path d="M-7-12L10 0M7-12L-10 0M-10 0L16 23M10 0L-16 23" stroke="#ff8a32" stroke-width="1.5"/>
-        <path d="M-17-12v5M17-12v5M-23 0v5M23 0v5M-19-9h4M15-9h4M-25 3h4M21 3h4" stroke="#ff8a32"/>`,
-      house:`<path d="M-19-2V21H19V-2L0-18Z" fill="#303840"/>
-        <path d="M-25 1L0-22 25 1" stroke="#ff8a32" stroke-width="2.7"/>
-        <path d="M12-13v-8h6v14"/>
-        <rect x="-12" y="2" width="8" height="8" rx="1" fill="#ff8a32" stroke="none"/>
-        <path d="M4 21V3h9v18M-22 24h44"/><path d="M-8 2v8M-12 6h8" stroke="#202830" stroke-width="1"/><path d="M-16-2L0-16 16-2" stroke="#ffffff" stroke-opacity=".25" stroke-width=".8"/>`,
-      battery:`<rect x="-23" y="-5" width="43" height="22" rx="4" fill="#303840"/><path d="M-18-2H14" stroke="#ffffff" stroke-opacity=".25" stroke-width=".8"/>
-        <path d="M22 2h3v8h-3" stroke="#ff8a32"/>
-        <rect x="-19" y="-1" width="8" height="14" rx="1.5" fill="#ff8a32" stroke="none"/>
-        <rect x="-8" y="-1" width="8" height="14" rx="1.5" fill="#ff8a32" fill-opacity=".6" stroke="none"/>
-        <path d="M10-1L5 6h5l-2 7 8-9h-5l2-5Z" fill="#ff8a32" stroke="none"/>`,
-      dual:`<rect x="-19" y="-8" width="16" height="25" rx="3" fill="#303840"/><rect x="3" y="-8" width="16" height="25" rx="3" fill="#303840"/>
-        <path d="M-14-11h6M8-11h6" stroke="#ff8a32"/><path d="M-9-4l-6 9h5l-2 7 7-10h-5zM13-4L7 5h5l-2 7 7-10h-5z" fill="#ff8a32" stroke="none"/><path d="M-16 14h10M6 14h10" stroke="#ffffff" stroke-opacity=".25" stroke-width=".8"/>`
-    };
-    return `<g class="classic-only">${icons[icon]}</g><g class="technika-only" aria-hidden="true">${technika}</g><g class="anma-only" aria-hidden="true" fill="none" stroke="#d4dce2" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${anmaIcons[icon]||anmaIcons.house}</g>`;
+    return `<g class="classic-only">${icons[icon]}</g><g class="technika-only" aria-hidden="true">${technika}</g><g class="anma-only" aria-hidden="true" fill="none" stroke="none" stroke-linecap="round" stroke-linejoin="round">${anmaIcons[icon]||anmaIcons.house}</g>`;
   }
 
   function gauge({ key, label, icon, x, y }) {
@@ -760,7 +829,19 @@
     </div></section>`;
   }
 
-  function settingValue(entity, domain) {
+  function settingValue(entity, domain, timeZone) {
+    if (domain === "datetime") {
+      const raw = entity?.state || '';
+      if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$/.test(raw)) return raw.replace(' ', 'T').slice(0, 16);
+      if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(raw) || !timeZone) return null;
+      try {
+        const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+          timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+        }).formatToParts(new Date(raw)).map(({ type, value }) => [type, value]));
+        return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+      } catch { return null; }
+    }
     if (domain === "time") return /^\d{2}:\d{2}(:\d{2})?$/.test(entity?.state||"") ? entity.state.slice(0,5) : null;
     if (domain === "number") return reading(entity);
     if (domain === "select") {
@@ -1216,7 +1297,60 @@
     }
   `;
 
-  const responsiveStyles = extra.css + '@container (max-width:450px){.settings{min-block-size:370px}.deye-table th{white-space:nowrap;font-size:10px}}';
+  const responsiveStyles = extra.css + '@container (max-width:450px){.settings{min-block-size:370px}.deye-table th{white-space:nowrap;font-size:10px}}' + `
+    .anma-gear {display:none}
+    :host([data-theme="anma"]) .anma-gear {display:inline}
+    :host([data-theme="anma"]) [data-gear] .classic-only {display:none}
+    :host([data-theme="anma"][data-palette-adjusted]) {
+      --palette-surface:color-mix(in srgb,var(--palette-bg) 94%,var(--palette-ink));
+      --palette-track:color-mix(in srgb,var(--palette-bg) 77%,var(--palette-ink));
+      --palette-wire:color-mix(in srgb,var(--palette-bg) 40%,var(--palette-ink));
+      --anma-icon-accent:var(--palette-accent);
+      --anma-icon-accent-shadow:color-mix(in srgb,var(--palette-accent) 63%,#172b3a);
+    }
+    :host([data-theme="anma"][data-palette-adjusted]) ha-card,
+    :host([data-theme="anma"][data-palette-adjusted]) .screen,
+    :host([data-theme="anma"][data-palette-adjusted]) .lcd-fullscreen-dialog,
+    :host([data-theme="anma"][data-palette-adjusted]) .lcd-fullscreen-dialog::backdrop {background:var(--palette-bg);border-color:var(--palette-track)}
+    :host([data-theme="anma"][data-palette-adjusted]) .top,
+    :host([data-theme="anma"][data-palette-adjusted]) .scale,
+    :host([data-theme="anma"][data-palette-adjusted]) .unit,
+    :host([data-theme="anma"][data-palette-adjusted]) .parallel {fill:var(--palette-ink)}
+    :host([data-theme="anma"][data-palette-adjusted]) .track {stroke:var(--palette-track)}
+    :host([data-theme="anma"][data-palette-adjusted]) .wire-track {stroke:var(--palette-wire)}
+    :host([data-theme="anma"][data-palette-adjusted]) .value,
+    :host([data-theme="anma"][data-palette-adjusted]) .soc,
+    :host([data-theme="anma"][data-palette-adjusted]) .soc-side,
+    :host([data-theme="anma"][data-palette-adjusted]) .status-text {fill:var(--palette-accent-ink)}
+    :host([data-theme="anma"][data-palette-adjusted]) .status {fill:var(--palette-surface);stroke:var(--palette-accent-ink)}
+    :host([data-theme="anma"][data-palette-adjusted]) .screen[data-status="fault"] .status {stroke:#bc3b2b}
+    :host([data-theme="anma"][data-palette-adjusted]) .screen[data-status="fault"] .status-text {fill:#bc3b2b}
+    :host([data-theme="anma"][data-palette-adjusted]) .screen[data-status="missing"] .status {stroke:var(--palette-wire)}
+    :host([data-theme="anma"][data-palette-adjusted]) .screen[data-status="missing"] .status-text {fill:var(--palette-ink)}
+    :host([data-theme="anma"][data-palette-adjusted]) .dot,
+    :host([data-theme="anma"][data-palette-adjusted]) .arrow,
+    :host([data-theme="anma"][data-palette-adjusted]) [data-gear] {fill:var(--palette-accent-ink)}
+    :host([data-theme="anma"][data-palette-adjusted]) .grid-outage [fill="#ffffff"] {fill:var(--palette-bg)}
+    :host([data-theme="anma"][data-palette-adjusted]) .settings,
+    :host([data-theme="anma"][data-palette-adjusted]) .details-screen {
+      --lcd-ink:var(--palette-ink);--lcd-line:var(--palette-wire);--lcd-field:var(--palette-surface);
+      --lcd-dark:var(--palette-ink);--lcd-button:var(--palette-surface);--lcd-hover:var(--palette-track);
+      --lcd-hint:var(--palette-ink);--lcd-focus:var(--palette-accent-ink);
+      --details-ink:var(--palette-ink);--details-muted:var(--palette-ink);--details-rule:var(--palette-track);
+      --details-zero:var(--palette-wire);--details-edge:var(--palette-accent-ink);--details-metric-edge:var(--palette-track);
+      --details-metric-face:var(--palette-surface);--details-plot-face:var(--palette-surface);--details-line:var(--palette-accent-ink);
+      --details-focus:var(--palette-accent-ink);background:var(--palette-bg);color:var(--palette-ink);
+    }
+    :host([data-theme="anma"][data-palette-adjusted]) .settings-header,
+    :host([data-theme="anma"][data-palette-adjusted]) .details-header,
+    :host([data-theme="anma"][data-palette-adjusted]) .settings-tile,
+    :host([data-theme="anma"][data-palette-adjusted]) .settings-button,
+    :host([data-theme="anma"][data-palette-adjusted]) .lcd-number input,
+    :host([data-theme="anma"][data-palette-adjusted]) .lcd-number select,
+    :host([data-theme="anma"][data-palette-adjusted]) .lcd-fullscreen-button {background:var(--palette-surface);color:var(--palette-ink);border-color:var(--palette-wire)}
+    :host([data-theme="anma"][data-palette-adjusted]) .settings-tile:hover,
+    :host([data-theme="anma"][data-palette-adjusted]) .settings-button:enabled:hover {background:var(--palette-track)}
+  `;
   class DeyeLcd extends HTMLElement {
     static getStubConfig() {
       return { lcd_theme: "anma", inverter_model: String(defaultModel), inverter_phases: "1" };
@@ -1232,7 +1366,12 @@
         entity(`${source}_voltage`, false),
       ];
       const labels = {
+        solarman_prefix: "Solarman · префікс сутностей / entity prefix (deye)",
+        solarman_profile: "Solarman · профіль керування / control profile",
         lcd_theme: "Тема",
+        lcd_palette: "Палітра ANMA / ANMA palette",
+        lcd_background_color: "Фон LCD / LCD background",
+        lcd_accent_color: "Акцент LCD / LCD accent",
         inverter_model: "Модель інвертора",
         inverter_phases: "Кількість фаз",
         ...Object.fromEntries(gaugeLayout.flatMap(({ source }) =>
@@ -1262,7 +1401,12 @@
       });
       return {
         schema: [
+          { name: "solarman_prefix", selector: { text: {} } },
+          { name: "solarman_profile", selector: { select: { options: [{value:'',label:'Ручні прив’язки / Manual'},{value:'sg0lp1',label:'Deye SG0*LP1 · Solarman'}] } } },
           { name: "lcd_theme", selector: { select: { mode: "dropdown", options: themes } } },
+          { name: "lcd_palette", selector: { select: { mode: "dropdown", options: palettes } } },
+          { name: "lcd_background_color", selector: { text: {} } },
+          { name: "lcd_accent_color", selector: { text: {} } },
           { name: "inverter_model", selector: { select: { mode: "dropdown", options: models.map(model => ({ value: String(model), label: modelLabel(model) })) } } },
           { name: "inverter_phases", default: "1", selector: { select: { mode: "dropdown", options: phaseOptions } } },
           group("extended_readings", "Deye · детальні показники та енергія", [...['pv_grid_tie_power','grid_ct_power','grid_ld_power','battery_soh','battery_bms_brand','battery_bms_charge_voltage','battery_bms_version'].map(name=>entity(name,false)),...Object.values(extraReadings).flat().map(([name,label])=>{labels[name]=label;return entity(name,false);}),...readings('inverter',false)]),
@@ -1297,7 +1441,10 @@
         ],
         computeLabel: ({ name }) => labels[name],
         computeHelper: ({ name }) => ({
-          lcd_theme: "Тема за замовчуванням — КЛАСіК.",
+          lcd_theme: "ANMA підтримує зміну палітри. / ANMA supports palette customization.",
+          lcd_palette: "Палітра змінює кольори ANMA. / Palette changes ANMA colors.",
+          lcd_background_color: "Власна палітра: колір #RRGGBB. / Custom palette: #RRGGBB color.",
+          lcd_accent_color: "Власна палітра: колір #RRGGBB. / Custom palette: #RRGGBB color.",
           inverter_model: "Для 80 + 80 кВт вибирай сумарні сенсори потужності та сутності налаштувань Master.",
           inverter_phases: "Для 3 фаз можна під’єднати датчики L1–L3 у групах «Мережа» та «Навантаження».",
           grid_connected: "Обери двійковий датчик, у якому «вимкнено» означає, що мережі немає.",
@@ -1322,6 +1469,7 @@
               <stop offset=".83" stop-color="#ca7825"/><stop offset="1" stop-color="#bc3e2b"/>
             </linearGradient>
             ${technikaDefinitions}
+            ${anmaIconDefinitions}
           </defs>
           <g data-clock-tap="">
             <rect x="96" y="4" width="194" height="31" fill="transparent"/>
@@ -1333,6 +1481,7 @@
             <rect class="hit" x="-22" y="-22" width="44" height="44" rx="6" fill-opacity="0"/>
             <g class="classic-only">${gearIcon}</g>
             <g class="technika-only" aria-hidden="true">${technikaGear}</g>
+            <g class="anma-gear" aria-hidden="true"><g transform="translate(1 2)" fill="#314b5d">${gearIcon}</g><g fill="url(#anma-icon-metal)" stroke="#3e596d" stroke-width=".5">${gearIcon}</g><circle r="3.45" fill="url(#anma-icon-accent)"/><path d="M-8-6a10 10 0 0 1 12-3" fill="none" stroke="#f2f8fb" stroke-width=".8"/></g>
           </g>
           ${wireLayout.map(wire).join("")}
           <circle class="status" cx="202" cy="142" r="25" fill="${screenWhite}"/>
@@ -1515,11 +1664,19 @@
         (gauge.invert && this.config?.[gauge.invert] !== config[gauge.invert])
       );
       this.config = { ...config };
+      this.explicitConfig = { ...config };
       this.shadowRoot.querySelector('[data-ui-language]').value=this.uiLanguage;
       this.setAttribute('lang',this.uiLanguage);
       this.localizer?.apply();
       const technika = false;
       this.dataset.theme = config.lcd_theme === 'classic' ? 'classic' : 'anma';
+      const colors = appearance(config);
+      this.toggleAttribute('data-palette-adjusted', colors.palette !== 'dark');
+      this.dataset.palette = colors.palette;
+      this.style.setProperty('--palette-bg', colors.background);
+      this.style.setProperty('--palette-accent', colors.accent);
+      this.style.setProperty('--palette-ink', colors.ink);
+      this.style.setProperty('--palette-accent-ink', colors.accentInk);
       this.statusSurface.setAttribute("fill", technika ? "url(#deye-technika-status)" : screenWhite);
       const requestedModel = Number(config.inverter_model);
       this.scale = models.includes(requestedModel) ? requestedModel : defaultModel;
@@ -1547,6 +1704,12 @@
     set hass(hass) {
       const historyConnected = typeof this.hassData?.callWS !== "function" && typeof hass?.callWS === "function";
       this.hassData = hass;
+      if(this.explicitConfig?.solarman_prefix && window.AnmaDeyeBridge){
+        const c=this.explicitConfig;
+        const found=window.AnmaDeyeBridge.discover(hass?.states||{},c.solarman_prefix,c.inverter_phases||'1',c.solarman_profile);
+        this.config={...c};
+        for(const [key,value] of Object.entries(found))if(!this.config[key])this.config[key]=value;
+      }
       this.update();
       if (historyConnected && this.detailsKey) this.loadDetailsHistory();
     }
@@ -1850,6 +2013,7 @@
     }
 
     closeSettings() {
+      this.gridSettingsUnlocked = false;
       if (this.settingsScreen.hidden) return;
       this.settingsSession++;
       this.settingsScreen.hidden = true;
@@ -1859,6 +2023,7 @@
     }
 
     backFromSettings() {
+      this.gridSettingsUnlocked = false;
       if (this.settingsMenuId === null) {
         this.closeSettings();
         return;
@@ -1874,6 +2039,7 @@
     goToSettingsPage(menuId, page) {
       const menu = settingsMenus.find(({ id }) => id === menuId);
       if (this.savingSettings || !menu || page < 0 || page >= (menu.pages?.length ?? 1)) return;
+      if (menuId !== 'grid' || this.settingsMenuId !== 'grid') this.gridSettingsUnlocked = false;
       this.settingsMenuId = menuId;
       this.settingsPage = page;
       this.settingsNotice = "";
@@ -1893,7 +2059,7 @@
       const allowed = bindingDomains[name];
       if (!(Array.isArray(allowed) ? allowed.includes(domain) : allowed === domain)) return null;
       const entity = this.hassData?.states?.[id];
-      const value = settingValue(entity, domain);
+      const value = settingValue(entity, domain, this.hassData?.config?.time_zone);
       return value === null ? null : { name, id, domain, entity, value };
     }
 
@@ -1988,7 +2154,77 @@
       }};
     }
 
+    lcdCommControl(name) {
+      const target = this.settingTarget('lcd_comm_settings');
+      const shifts = { time_sync: 0, beep: 2, clock_24_hour: 4, auto_dim: 6 };
+      const word = target?.value;
+      if (!Number.isInteger(word) || word < 0 || word > 65535 || ((word >> shifts[name]) & 3) < 2) return unavailableSetting;
+      const decode = (key, value) => key === 'clock_24_hour' ? !(value & (1 << shifts[key])) : Boolean(value & (1 << shifts[key]));
+      return { current: decode(name, word), targets: [target], writes: value => {
+        let next = word;
+        for (const [key, shift] of Object.entries(shifts)) {
+          const draft = this.settingsDrafts.get(key);
+          if (key !== name && draft?.route !== target.id) continue;
+          if (((word >> shift) & 3) < 2) throw new Error('LCD command state unavailable');
+          const raw = key === name ? value : draft.raw;
+          if (typeof raw !== 'boolean') throw new Error('Invalid LCD switch');
+          const enabled = key === 'clock_24_hour' ? !raw : raw;
+          next = (next & ~(1 << shift)) | (Number(enabled) << shift);
+        }
+        return [{ target, value: next }];
+      }};
+    }
+
+    touWeekControl(name) {
+      const target=this.settingTarget('lcd_tou_settings');
+      const keys=['time_of_use','tou_mon','tou_tue','tou_wed','tou_thu','tou_fri','tou_sat','tou_sun'];
+      const word=target?.value;
+      if(!Number.isInteger(word)||word<0||word>=65535)return unavailableSetting;
+      return {current:Boolean(word&(1<<keys.indexOf(name))),targets:[target],writes:value=>{
+        let next=word;
+        for(const [bit,key] of keys.entries()){
+          const draft=this.settingsDrafts.get(key);
+          if(key!==name&&draft?.route!==target.id)continue;
+          const enabled=key===name?value:draft.raw;
+          if(typeof enabled!=='boolean')throw new Error('Invalid TOU switch');
+          next=(next&~(1<<bit))|(Number(enabled)<<bit);
+        }
+        return [{target,value:next}];
+      }};
+    }
+
+    clockControl(name) {
+      const keys = ['clock_year', 'clock_month', 'clock_day', 'clock_hour', 'clock_minute'];
+      const target = this.settingTarget('sg0lp1_datetime_date_time');
+      if (!target) return unavailableSetting;
+      const parts = target.value.split(/[-T:]/).map(Number);
+      return {
+        current: parts[keys.indexOf(name)], targets: [target], inputType: 'text',
+        writes: value => {
+          const next = parts.map((part, index) => {
+            const draft = this.settingsDrafts.get(keys[index]);
+            return Number(keys[index] === name ? value : draft?.route === target.id ? draft.raw : part);
+          });
+          const [year, month, day, hour, minute] = next;
+          const date = new Date(Date.UTC(year, month - 1, day, hour, minute));
+          if (!next.every(Number.isInteger) || year < 2000 || year > 2099 ||
+              date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 ||
+              date.getUTCDate() !== day || date.getUTCHours() !== hour || date.getUTCMinutes() !== minute) {
+            throw new Error('Invalid date / Неправильна дата');
+          }
+          return [{ target, value: `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}T${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')}` }];
+        },
+      };
+    }
+
     readSetting(name) {
+      // This is a local editing guard, not inverter authentication or a Modbus command.
+      if(name==='grid_settings_unlock')return {current:!!this.gridSettingsUnlocked,targets:[],writes:()=>[]};
+      if(this.config?.solarman_profile==='sg0lp1'&&this.config?.lcd_tou_settings&&
+          (/^tou_(mon|tue|wed|thu|fri|sat|sun)$/.test(name)&&!this.config?.[name]||
+           name==='time_of_use'&&(!this.config?.[name]||this.config[name]===`select.${this.config.solarman_prefix}_time_of_use`)))return this.touWeekControl(name);
+      if (['time_sync','beep','auto_dim','clock_24_hour'].includes(name) && !this.config?.[name] && this.config?.solarman_profile === 'sg0lp1') return this.lcdCommControl(name);
+      if (/^clock_(year|month|day|hour|minute)$/.test(name) && !this.config?.[name] && this.config?.solarman_profile === 'sg0lp1') return this.clockControl(name);
       const program=/^tou_(\d)_(grid|gen)$/.exec(name);
       if(program&&this.config[`tou_${program[1]}_charging`])return this.programChargingControl(name,program[1],program[2]);
       if (name === "battery_mode") return this.batteryModeControl();
@@ -2007,6 +2243,7 @@
         targets: [target],
         unit: typeof unit === "string" ? (settingUnits[unit] ?? unit) : "",
         writes: value => {
+          if(target.domain==='datetime'&&!/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/.test(value))throw new Error('Invalid date / Неправильна дата');
           if(target.domain==='time'&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(value))throw new Error('Invalid time / Неправильний час');
           if (target.domain === 'select' && !target.entity.attributes.options.includes(value)) throw new Error('Недоступний режим.');
           return [{ target, value: target.domain === "number" ? validateSettingNumber(value, target.entity.attributes ?? {}) : value }];
@@ -2032,6 +2269,16 @@
 
     stageSetting(view) {
       if (view.input.disabled || !this.canEditSettings() || this.savingSettings) return;
+      if(view.element.dataset.setting==='grid_settings_unlock'){
+        const code=this.gridSettingsUnlocked?null:window.prompt('Grid Setting · введіть код розблокування');
+        const accepted=code==='7777';
+        this.gridSettingsUnlocked=accepted;
+        if(!accepted)this.clearSettingDrafts();
+        this.settingsNotice=code!==null&&!accepted?'Неправильний код. Grid Setting заблоковано.':'';
+        this.renderSettings();
+        return;
+      }
+      if(this.settingsMenuId==='grid'&&!this.gridSettingsUnlocked)return;
       const { name, input } = view;
       const setting = this.readSetting(name);
       if (setting.current === null) return;
@@ -2045,7 +2292,7 @@
     reconcileSettings() {
       for (const [id, pending] of this.pendingSettings) {
         const entity = this.hassData?.states?.[id];
-        if (!sameSetting(settingValue(entity, pending.domain), pending.value)) continue;
+        if (!sameSetting(settingValue(entity, pending.domain, this.hassData?.config?.time_zone), pending.value)) continue;
         clearTimeout(pending.timer);
         this.pendingSettings.delete(id);
       }
@@ -2055,7 +2302,7 @@
       const menu = settingsMenus.find(({ id }) => id === this.settingsMenuId);
       const page = menu ? this.settingsPanels.get(`${menu.id}:${this.settingsPage}`) : null;
       const pageName = menu?.pages?.[this.settingsPage] ?? "";
-      this.settingsTitle.textContent = menu?.id === 'grid' ? ['Grid Setting','Grid Setting/Connect','Grid Setting/IP protection','Grid Setting/F(W)','Grid Setting/V(W) V(Q)','Grid Setting/P(Q) P(F)','Grid Setting/LVRT'][this.settingsPage] : (menu?.title ?? "System Setup");
+      this.settingsTitle.textContent = (menu?.id === 'grid' ? ['Grid Setting','Grid Setting/Connect','Grid Setting/IP protection','Grid Setting/F(W)','Grid Setting/V(W) V(Q)','Grid Setting/P(Q) P(F)','Grid Setting/LVRT'][this.settingsPage] : null) ?? menu?.title ?? "System Setup";
       this.settingsMenu.hidden = Boolean(menu);
       this.settingsBody.hidden = !menu;
       for (const panel of this.settingsPanels.values()) panel.element.hidden = panel !== page;
@@ -2068,7 +2315,7 @@
       if (log) log.textContent = alarms && !['unknown','unavailable'].includes(alarms.state) ? String(alarms.state) : 'Журнал не підключено';
       this.reconcileSettings();
       if (!page) return;
-      this.settingsPageName.textContent = menu?.id === 'grid' ? 'Grid Set'+(this.settingsPage+1) : pageName;
+      this.settingsPageName.textContent = menu?.id === 'grid' && !pageName.startsWith('Solarman') ? 'Grid Set'+(this.settingsPage+1) : pageName;
       this.settingsPrevious.disabled = this.savingSettings || this.settingsPage === 0;
       this.settingsNext.disabled = this.savingSettings || this.settingsPage >= (menu.pages?.length ?? 1) - 1;
       this.settingsNext.style.visibility = this.settingsPage >= (menu.pages?.length ?? 1) - 1 ? 'hidden' : 'visible';
@@ -2090,7 +2337,8 @@
         const available = setting.current !== null;
         const pending = setting.targets.map(({ id }) => this.pendingSettings.get(id)).filter(Boolean);
         const pendingUpdate = pending.some(item => !item.expired);
-        const disabled = !editable || !available || pendingUpdate || this.savingSettings || setting.canWrite === false;
+        const disabled = !editable || !available || pendingUpdate || this.savingSettings || setting.canWrite === false ||
+          (this.settingsMenuId==='grid'&&name!=='grid_settings_unlock'&&!this.gridSettingsUnlocked);
         const value = draft ? draft.raw : setting.current;
         connected ||= available;
         dirty ||= Boolean(draft);
@@ -2100,6 +2348,7 @@
         for (const view of views) {
           const {element,unit}=view;let input=view.input;
           const isTime=setting.targets[0]?.domain==='time';
+          if(setting.targets[0]?.domain==='datetime'){input.type=setting.inputType || 'datetime-local';input.step='60';}
           if(isTime&&input.tagName==='SELECT'){
             const replacement=document.createElement('input');replacement.type='time';replacement.step='60';
             replacement.addEventListener('input',()=>this.stageSetting(view));input.replaceWith(replacement);view.input=input=replacement;
@@ -2143,7 +2392,8 @@
       this.settingsApply.disabled = (!dirty || blocked) && !(this.settingsMenuId==='basic'&&this.settingsPage===1&&this.pendingUiLanguage);
       const message = this.settingsNotice || (this.savingSettings ? "Надсилаю зміни…" : waiting
         ? "Очікую оновлення стану в Home Assistant…" : expired
-          ? "Home Assistant ще не підтвердив зміну. Звір стан перед повторною спробою." : "");
+          ? "Home Assistant ще не підтвердив зміну. Звір стан перед повторною спробою." :
+          this.settingsMenuId==='grid'&&!this.gridSettingsUnlocked?'Для редагування введіть код у Unlock Grid Setting на першій сторінці.':"");
       this.settingsMessage.textContent = message;
       this.settingsMessage.hidden = !message;
       this.settingsMessage.toggleAttribute("data-error", Boolean(this.settingsNotice));
@@ -2165,6 +2415,7 @@
     }
 
     async applySettings() {
+      if(this.settingsMenuId==='grid'&&!this.gridSettingsUnlocked)return;
       if(!this.settingsScreen.hidden&&!this.settingsApply.disabled&&this.settingsMenuId==='basic'&&this.settingsPage===1&&this.pendingUiLanguage){const language=this.pendingUiLanguage;this.pendingUiLanguage=null;this.setUiLanguage(language);this.renderSettings();return;}
       if (this.settingsScreen.hidden || this.settingsApply.disabled || !this.canEditSettings() || this.savingSettings) return;
       const page = this.settingsPanels.get(`${this.settingsMenuId}:${this.settingsPage}`);
@@ -2201,7 +2452,7 @@
       this.renderSettings();
       try {
         for (const { target, value, name, route } of sequence) {
-          if (!this.isConnected || this.settingsSession !== session || !this.canEditSettings()) break;
+          if (!this.isConnected || this.settingsSession !== session || !this.canEditSettings() || (this.settingsMenuId==='grid'&&!this.gridSettingsUnlocked)) break;
           const current = this.settingTarget(target.name);
           if (this.settingRoute(this.readSetting(name)) !== route || current?.id !== target.id) {
             throw new Error("Сутність змінилася або недоступна. Перевір решту полів.");
@@ -2236,7 +2487,8 @@
     async writeSetting({ id, domain }, value) {
       try {
         const target = { entity_id: id };
-        if (domain === "time") await this.hassData.callService(domain,"set_value",{time:value},target);
+        if (domain === "datetime") await this.hassData.callService(domain,"set_value",{datetime:value},target);
+        else if (domain === "time") await this.hassData.callService(domain,"set_value",{time:value},target);
         else if (domain === "number") await this.hassData.callService(domain, "set_value", { value }, target);
         else if (domain === "select") await this.hassData.callService(domain, "select_option", { option: value }, target);
         else await this.hassData.callService(domain, value ? "turn_on" : "turn_off", {}, target);

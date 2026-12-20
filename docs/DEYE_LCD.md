@@ -1,5 +1,28 @@
 # Deye LCD in ANMA Energy Platform
 
+## Release 0.6 (ANMA Card 0.10.0)
+
+The ANMA LCD has dimensional icons and independently configurable dark, light
+and custom palettes. See [configuration](CONFIGURATION.md#deye-lcd-06-appearance)
+and the [current gallery](SCREENSHOTS.md). Classic retains its original appearance.
+Saved layouts without palette options retain dark ANMA colors.
+
+The optional SG0*LP1 Solarman profile exposes additional settings through existing
+HA number, select, switch, time and datetime entities. Explicit bindings take
+precedence, discovery is scoped to the selected prefix, and controls remain disabled
+when no supported entity is bound. Calendar fields use HA timezone conversion and
+staged Apply. Supported shared LCD/TOU controls preserve unrelated bits in the
+configured number entity. The Grid editing prompt is a local UI guard and does
+not authenticate with the inverter. The profile depends on the HA integration
+exposing the actual supported entities. No raw protocol writes or claim of complete
+model/firmware parity.
+
+All physical setting changes remain dependent on HA permissions, entity constraints
+and hardware readback. Factory-reset and unverified controls remain unavailable.
+
+The notes below describe prior development stages and historical validation.
+
+
 The existing `power_flow` template now renders the adapted Deye LCD. The template
 identifier and saved layouts remain compatible. Cloud Flow and Energy Station
 keep their existing renderers. No database, API, account or inverter configuration

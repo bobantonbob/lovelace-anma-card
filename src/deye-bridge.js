@@ -5,7 +5,7 @@
   function normalize(raw={}){return Object.fromEntries(Object.entries(raw&&typeof raw==='object'?raw:{}).filter(([k,v])=>/^[a-z0-9_]+$/.test(k)&&((typeof v==='string'&&v.trim()&&v.length<200)||typeof v==='boolean')));}
   // Only propose exact, existing entity IDs within the user-selected Solarman prefix.
   // Explicit bindings always win. No cross-inverter fuzzy matching or register writes.
-  function discover(states,prefix,phases='1'){
+  function discover(states,prefix,phases='1',profile=''){
     if(!/^[a-z0-9_]+$/.test(prefix))return {};
     const result={inverter_phases:String(phases)};
     const bind=(key,domain,suffix)=>{const id=domain+'.'+prefix+'_'+suffix;if(states===null||states[id])result[key]=id;};
@@ -21,6 +21,17 @@
     const selects={battery_control_mode:'battery_control_mode',battery_operation_mode:'battery_operation_mode',charging_signal:'charging_signal',work_mode:'work_mode',energy_pattern:'energy_pattern',time_of_use:'time_of_use',gen_port_mode:'io_mode',grid_frequency:'grid_frequency',grid_output_voltage:'grid_voltage',lithium_mode:'battery_bms_type',meter_select:'meter'};
     for(const [k,v]of Object.entries(selects))bind(k,'select',v);
     for(let i=1;i<=6;i++){bind(`tou_${i}_charging`,'select',`program_${i}_charging`);bind(`tou_${i}_time`,'time',`program_${i}_time`);for(const k of ['power','soc','voltage'])bind(`tou_${i}_${k}`,'number',`program_${i}_${k}`);}
+    if(profile==='sg0lp1')bind('lcd_comm_settings','number','anma_lcd_communication_settings');
+    if(profile==='sg0lp1'){
+      bind('lcd_tou_settings','number','anma_lcd_tou_settings');
+      for(const key of ['ct_ratio','ac_couple_high_frequency','grid_reconnect_time'])bind(key,'number','anma_lcd_'+key);
+      for(let i=1;i<=2;i++)bind(`mppt_${i}_wind`,'switch',`anma_lcd_mppt_${i}_wind`);
+      for(let i=1;i<=12;i++)for(const kind of ['voltage','current'])bind(`wind_${i}_${kind}`,'number',`anma_lcd_wind_${i}_${kind}`);
+    }
+    if(profile==='sg0lp1')for(const item of root.AnmaDeyePages?.sg0lp1Controls||[]){
+      const id=item.domain+'.'+prefix+(item.suffix?'_'+item.suffix:'');
+      if(states===null||states[id])result[item.key]=id;
+    }
     return result;
   }
   function applyDevice(raw={},device={}){
@@ -42,6 +53,10 @@
   function data(layout,{hass=null,demo=false}={}){
     const p=layout.powerFlow||{},b=layout.bindings||{},config={lcd_theme:'anma',inverter_model:'12',inverter_phases:'1',grid_power:p.grid||b.grid_power,load_power:p.load||b.load_power,battery_power:b.battery_power,battery_soc:b.battery_soc,pv_power:b.solar_power,grid_connected:p.gridStatus,inverter_status:p.inverterStatus,invert_battery:!!p.invertBattery,invert_grid:!!p.invertGrid,...normalize(p.deye)};
     const states={...(hass?.states||{})};
+    if(config.solarman_prefix){
+      const found=discover(states,config.solarman_prefix,config.inverter_phases,config.solarman_profile);
+      for(const [key,id] of Object.entries(found))if(!config[key])config[key]=id;
+    }
     const read=(id,power=false)=>{if(!id)return null;const state=states[id];if(!state||['','unknown','unavailable'].includes(state.state)||!Number.isFinite(Number(state.state)))return null;const factor=power?({W:1,kW:1000,MW:1e6}[state.attributes?.unit_of_measurement]):1;return factor?Number(state.state)*factor:null;};
     const put=(key,value,unit)=>{const id='sensor.anma_lcd_'+key;states[id]={state:value===null?'unavailable':String(value),attributes:{unit_of_measurement:unit}};config[key]=id;};
     // Unconfigured rows are ignored; configured-but-offline channels invalidate totals.
@@ -66,7 +81,12 @@
     lcd.addEventListener('deye-language-changed',event=>{const current=card._layout||layout;current.powerFlow={...current.powerFlow,deye:{...current.powerFlow?.deye,ui_language:event.detail.language}};card._localizer?.apply();(card._options||options).change?.(false);});
     const toolbar=document.createElement('div');toolbar.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px;font:12px system-ui;color:inherit';
     const label=document.createElement('span');label.textContent=options.demo?'DEMO · Deye LCD · тестові дані':'ANMA · Deye LCD';toolbar.append(label);
-    if(options.change){const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Прив’язки Deye LCD';summary.style.cursor='pointer';details.append(summary);details.append(editor(layout.powerFlow||{},options.uk,(next)=>{layout.powerFlow=next;options.change(layout);},{getStates:()=>options.hass?.states}));toolbar.append(details);}
+    if(options.change){const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent=options.uk?'Вигляд і прив’язки Deye LCD':'Deye LCD appearance and bindings';summary.style.cursor='pointer';details.append(summary);details.append(editor(layout.powerFlow||{},options.uk,(next,redraw,appearanceOnly)=>{
+      const current=card._layout||layout,activeOptions=card._options||options;
+      current.powerFlow=next;
+      if(appearanceOnly){refresh(card,current,activeOptions);activeOptions.change(false);}
+      else activeOptions.change(current);
+    },{getStates:()=>options.hass?.states}));toolbar.append(details);}
     card.append(toolbar);refresh(card,layout,options);card._localizer=root.AnmaDeyeI18n.attach(toolbar,()=>lcd.uiLanguage);return card;
   }
   function update(host,layout,options){let card=host.querySelector('.apf-deye');if(!card){card=render(layout,options);host.replaceChildren(card);}else refresh(card,layout,options);return card;}
@@ -75,6 +95,10 @@
     let importedStates=null;const availableStates=()=>{const live=getStates();return live&&Object.keys(live).length?live:importedStates||{};};
     const config=normalize(raw.deye),Class=root.customElements?.get(tag),form=Class?.getConfigForm();
     if(!form)return panel;
+    const appearanceKeys=['lcd_theme','lcd_palette','lcd_background_color','lcd_accent_color'];
+    const appearanceGroup=document.createElement('fieldset');
+    const appearanceLegend=document.createElement('legend');appearanceLegend.textContent=uk?'Зовнішній вигляд Deye LCD':'Deye LCD appearance';
+    appearanceGroup.append(appearanceLegend);panel.append(appearanceGroup);
     const setup=document.createElement('fieldset');panel.append(setup);
     const legend=document.createElement('legend');legend.textContent=uk?'Solarman · підбір сутностей':'Solarman · entity mapping';setup.append(legend);
     const prefix=document.createElement('input');prefix.value='deye';prefix.placeholder=uk?'Префікс сутностей, наприклад deye':'Entity prefix, e.g. deye';prefix.setAttribute('aria-label','Solarman entity prefix');
@@ -84,7 +108,7 @@
     const button=document.createElement('button');button.type='button';button.textContent=uk?'Заповнити порожні прив’язки':'Fill empty bindings';
     const status=document.createElement('p');status.setAttribute('role','status');setup.append(prefix,prefixes,phase,button,status);
     const preset=document.createElement('button');preset.type='button';preset.textContent=uk?'Стандартні прив’язки (без HA)':'Standard bindings (offline)';setup.append(preset);
-    const fillBindings=(offline=false)=>{const states=availableStates();const found=discover(offline?null:states,prefix.value.trim(),phase.value);let count=0;
+    const fillBindings=(offline=false)=>{const states=availableStates();const found=discover(offline?null:states,prefix.value.trim(),phase.value,config.solarman_profile);let count=0;
       for(const [key,id]of Object.entries(found)){if(key==='inverter_phases'||!config[key]){config[key]=id;if(key!=='inverter_phases')count++;}}
       status.textContent=offline?(uk?`Додано ${count} стандартних прив’язок. Наявність у HA не перевірена. Перевірте назви перед застосуванням.`:`Added ${count} standard bindings. Availability in HA is unverified. Review names before applying.`):(uk?`Додано ${count} прив’язок. Перевірте поля нижче. Відсутні сутності не створюються.`:`Added ${count} bindings. Review fields below. Missing entities are not created.`);
       for(const input of panel.querySelectorAll('[data-binding-key]')){const value=config[input.dataset.bindingKey];if(value&&input.type!=='checkbox')input.value=value;}
@@ -100,11 +124,23 @@
       const label=document.createElement('label');label.style.cssText='display:grid;grid-template-columns:minmax(120px,1fr) minmax(100px,1fr);gap:8px;align-items:center;margin:7px 0';const text=document.createElement('span');text.textContent=form.computeLabel?.(entry)||entry.name;label.append(text);
       const opts=entry.selector?.select?.options;let input=document.createElement(opts?'select':'input');input.dataset.bindingKey=entry.name;input.style.cssText='min-width:0;width:100%;box-sizing:border-box;padding:7px';
       if(opts)for(const o of opts){const op=document.createElement('option');op.value=typeof o==='string'?o:o.value;op.textContent=typeof o==='string'?o:o.label;input.append(op);}
-      if(entry.selector?.boolean){input.type='checkbox';input.checked=!!config[entry.name];}else{input.value=config[entry.name]||({lcd_theme:'anma',inverter_model:'12',inverter_phases:'1'}[entry.name])||'';input.placeholder='sensor… / number… / select…';}
+      if(entry.selector?.boolean){input.type='checkbox';input.checked=!!config[entry.name];}else if(['lcd_background_color','lcd_accent_color'].includes(entry.name)){
+        input.type='color';input.style.minHeight='36px';input.value=/^#[0-9a-f]{6}$/i.test(config[entry.name]||'')?config[entry.name]:entry.name==='lcd_background_color'?'#f4f6f8':'#b34c00';
+      }else{input.value=config[entry.name]||({lcd_theme:'anma',lcd_palette:'dark',inverter_model:'12',inverter_phases:'1'}[entry.name])||'';input.placeholder='sensor… / number… / select…';}
       if(entry.selector?.entity){const list=document.createElement('datalist'),id='deye-entities-'+Math.random().toString(36).slice(2);list.id=id;const domains=[entry.selector.entity.domain].flat();for(const entity of Object.keys(availableStates()).filter(e=>domains.includes(e.split('.')[0]))){const op=document.createElement('option');op.value=entity;list.append(op);}input.setAttribute('list',id);label.append(list);}
-      input.addEventListener('change',()=>{config[entry.name]=input.type==='checkbox'?input.checked:input.value.trim();onchange({...raw,deye:{...config}},false);});label.append(input);parent.append(label);
+      input.addEventListener('change',()=>{
+        config[entry.name]=input.type==='checkbox'?input.checked:input.value.trim();
+        if(entry.name==='lcd_palette'||input.type==='color'){
+          config.lcd_theme='anma';
+          if(input.type==='color')config.lcd_palette='custom';
+          appearanceGroup.querySelector('[data-binding-key="lcd_theme"]').value=config.lcd_theme;
+          appearanceGroup.querySelector('[data-binding-key="lcd_palette"]').value=config.lcd_palette;
+        }
+        onchange({...raw,deye:{...config}},false,appearanceKeys.includes(entry.name));
+      });label.append(input);parent.append(label);
     }}
-    add(form.schema,panel);
+    add(form.schema.filter(entry=>appearanceKeys.includes(entry.name)),appearanceGroup);
+    add(form.schema.filter(entry=>!appearanceKeys.includes(entry.name)),panel);
     const audit=document.createElement('details'),auditTitle=document.createElement('summary'),auditBody=document.createElement('pre');auditTitle.textContent=uk?'Перевірка прив’язок':'Binding audit';auditBody.style.cssText='white-space:pre-wrap;font:12px system-ui';audit.append(auditTitle,auditBody);panel.append(audit);
     function auditBindings(){const states=availableStates(),online=Object.keys(states).length>0,rows=[];const scan=items=>{for(const entry of items){if(entry.schema){scan(entry.schema);continue;}if(!entry.selector?.entity)continue;const id=config[entry.name],domains=[entry.selector.entity.domain].flat();let result=!id?(uk?'не підключено':'unbound'):!domains.includes(id.split('.')[0])?(uk?'неправильний тип':'wrong domain'):online&&!states[id]?(uk?'сутність не знайдена':'entity missing'):online&&['unknown','unavailable'].includes(states[id]?.state)?(uk?'недоступна':'unavailable'):(uk?'прив’язано':'bound');rows.push(`${entry.name}: ${result}${id?' — '+id:''}`);}};scan(form.schema);auditBody.textContent=rows.join('\n');}
     audit.addEventListener('toggle',()=>{if(audit.open)auditBindings()});panel.addEventListener('change',auditBindings);button.addEventListener('click',auditBindings);auditBindings();

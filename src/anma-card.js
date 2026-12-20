@@ -1016,7 +1016,972 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
   // Match firmware grouping without changing entity keys or write semantics.
   pages['grid:0']='<div class="deye-grid-unlock">'+c('grid_settings_unlock','Unlock Grid Setting')+'</div>'+s('grid_mode','Grid Mode')+'<div class="deye-grid-frequency"><span>Grid Frequency</span>'+column([radio('grid_frequency','50Hz'),radio('grid_frequency','60Hz')])+s('grid_output_voltage','INV Output Voltage')+'</div><div class="deye-grid-type"><span>Grid Type</span>'+column(['Single Phase','120/240V Split Phase','120/208V 3 Phase'].map(v=>radio('grid_type',v)))+'</div>';
   pages['grid:5']=columns([grid([n('grid_fixed_q','Fixed Q'),n('grid_p_tau','R.T(3Tau)')]),c('grid_qp','Q(P)'),box('',points('grid_pq','P','Q'))],[c('grid_pfp','PF(P)'),box('',grid([n('grid_p_lock_in','Lock-in/Pn'),n('grid_p_lock_out','Lock-out/Pn')])+points('grid_pf','P','PF'))]);
-  root.AnmaDeyePages={pages,fields,menus,esc,batteryExtra,workCt,css:`
+  // SG0*LP1 controls from the owner's existing Solarman profile. Addresses are
+  // audit metadata only: the card always writes through HA entities, never Modbus.
+  const sg0lp1Controls = [
+  {
+    "key": "sg0lp1_number_self_check_time",
+    "name": "Self-check time",
+    "domain": "number",
+    "suffix": "self_check_time",
+    "menu": "basic",
+    "registers": [
+      21
+    ]
+  },
+  {
+    "key": "sg0lp1_datetime_date_time",
+    "name": "Date & Time",
+    "domain": "datetime",
+    "suffix": "date_time",
+    "menu": "basic",
+    "registers": [
+      22,
+      23,
+      24
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_inverter",
+    "name": "Inverter enabled",
+    "domain": "switch",
+    "suffix": "",
+    "menu": "basic",
+    "registers": [
+      43
+    ]
+  },
+  {
+    "key": "sg0lp1_select_battery_control_mode",
+    "name": "Battery Control Mode",
+    "domain": "select",
+    "suffix": "battery_control_mode",
+    "menu": "battery",
+    "registers": [
+      200
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_equalization",
+    "name": "Battery Equalization",
+    "domain": "number",
+    "suffix": "battery_equalization",
+    "menu": "battery",
+    "registers": [
+      201
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_absorption",
+    "name": "Battery Absorption",
+    "domain": "number",
+    "suffix": "battery_absorption",
+    "menu": "battery",
+    "registers": [
+      202
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_float",
+    "name": "Battery Float",
+    "domain": "number",
+    "suffix": "battery_float",
+    "menu": "battery",
+    "registers": [
+      203
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_capacity",
+    "name": "Battery Capacity",
+    "domain": "number",
+    "suffix": "battery_capacity",
+    "menu": "battery",
+    "registers": [
+      204
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_empty",
+    "name": "Battery Empty",
+    "domain": "number",
+    "suffix": "battery_empty",
+    "menu": "battery",
+    "registers": [
+      205
+    ]
+  },
+  {
+    "key": "sg0lp1_number_zero_export_power",
+    "name": "Zero Export power",
+    "domain": "number",
+    "suffix": "zero_export_power",
+    "menu": "work",
+    "registers": [
+      206
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_equalization_cycle",
+    "name": "Battery Equalization Cycle",
+    "domain": "number",
+    "suffix": "battery_equalization_cycle",
+    "menu": "battery",
+    "registers": [
+      207
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_equalization_time",
+    "name": "Battery Equalization Time",
+    "domain": "number",
+    "suffix": "battery_equalization_time",
+    "menu": "battery",
+    "registers": [
+      208
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_temperature_compensation",
+    "name": "Battery Temperature Compensation",
+    "domain": "number",
+    "suffix": "battery_temperature_compensation",
+    "menu": "battery",
+    "registers": [
+      209
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_max_charging_current",
+    "name": "Battery Max Charging Current",
+    "domain": "number",
+    "suffix": "battery_max_charging_current",
+    "menu": "battery",
+    "registers": [
+      210
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_max_discharging_current",
+    "name": "Battery Max Discharging Current",
+    "domain": "number",
+    "suffix": "battery_max_discharging_current",
+    "menu": "battery",
+    "registers": [
+      211
+    ]
+  },
+  {
+    "key": "sg0lp1_select_battery_operation_mode",
+    "name": "Battery Operation Mode",
+    "domain": "select",
+    "suffix": "battery_operation_mode",
+    "menu": "battery",
+    "registers": [
+      213
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_battery_wake_up",
+    "name": "Battery Wake Up",
+    "domain": "switch",
+    "suffix": "battery_wake_up",
+    "menu": "battery",
+    "registers": [
+      214
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_resistance",
+    "name": "Battery Resistance",
+    "domain": "number",
+    "suffix": "battery_resistance",
+    "menu": "battery",
+    "registers": [
+      215
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_charging_efficiency",
+    "name": "Battery Charging efficiency",
+    "domain": "number",
+    "suffix": "battery_charging_efficiency",
+    "menu": "battery",
+    "registers": [
+      216
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_shutdown_soc",
+    "name": "Battery Shutdown SOC",
+    "domain": "number",
+    "suffix": "battery_shutdown_soc",
+    "menu": "battery",
+    "registers": [
+      217
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_restart_soc",
+    "name": "Battery Restart SOC",
+    "domain": "number",
+    "suffix": "battery_restart_soc",
+    "menu": "battery",
+    "registers": [
+      218
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_low_soc",
+    "name": "Battery Low SOC",
+    "domain": "number",
+    "suffix": "battery_low_soc",
+    "menu": "battery",
+    "registers": [
+      219
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_shutdown_voltage",
+    "name": "Battery Shutdown Voltage",
+    "domain": "number",
+    "suffix": "battery_shutdown_voltage",
+    "menu": "battery",
+    "registers": [
+      220
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_restart_voltage",
+    "name": "Battery Restart Voltage",
+    "domain": "number",
+    "suffix": "battery_restart_voltage",
+    "menu": "battery",
+    "registers": [
+      221
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_low_voltage",
+    "name": "Battery Low Voltage",
+    "domain": "number",
+    "suffix": "battery_low_voltage",
+    "menu": "battery",
+    "registers": [
+      222
+    ]
+  },
+  {
+    "key": "sg0lp1_number_generator_operating_time",
+    "name": "Generator Operating Time",
+    "domain": "number",
+    "suffix": "generator_operating_time",
+    "menu": "gen",
+    "registers": [
+      223
+    ]
+  },
+  {
+    "key": "sg0lp1_number_generator_cooling_time",
+    "name": "Generator Cooling Time",
+    "domain": "number",
+    "suffix": "generator_cooling_time",
+    "menu": "gen",
+    "registers": [
+      224
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_generator_charging_start_voltage",
+    "name": "Battery Generator Charging Start Voltage",
+    "domain": "number",
+    "suffix": "battery_generator_charging_start_voltage",
+    "menu": "battery",
+    "registers": [
+      225
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_generator_charging_start",
+    "name": "Battery Generator Charging Start",
+    "domain": "number",
+    "suffix": "battery_generator_charging_start",
+    "menu": "battery",
+    "registers": [
+      226
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_generator_charging_current",
+    "name": "Battery Generator Charging Current",
+    "domain": "number",
+    "suffix": "battery_generator_charging_current",
+    "menu": "battery",
+    "registers": [
+      227
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_grid_charging_start_voltage",
+    "name": "Battery Grid Charging Start Voltage",
+    "domain": "number",
+    "suffix": "battery_grid_charging_start_voltage",
+    "menu": "battery",
+    "registers": [
+      228
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_grid_charging_start",
+    "name": "Battery Grid Charging Start",
+    "domain": "number",
+    "suffix": "battery_grid_charging_start",
+    "menu": "battery",
+    "registers": [
+      229
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_grid_charging_current",
+    "name": "Battery Grid Charging Current",
+    "domain": "number",
+    "suffix": "battery_grid_charging_current",
+    "menu": "battery",
+    "registers": [
+      230
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_battery_generator_charging",
+    "name": "Battery Generator Charging",
+    "domain": "switch",
+    "suffix": "battery_generator_charging",
+    "menu": "battery",
+    "registers": [
+      231
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_battery_grid_charging",
+    "name": "Battery Grid Charging",
+    "domain": "switch",
+    "suffix": "battery_grid_charging",
+    "menu": "battery",
+    "registers": [
+      232
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_generator",
+    "name": "Generator",
+    "domain": "switch",
+    "suffix": "generator",
+    "menu": "gen",
+    "registers": [
+      234
+    ]
+  },
+  {
+    "key": "sg0lp1_select_io_mode",
+    "name": "IO Mode",
+    "domain": "select",
+    "suffix": "io_mode",
+    "menu": "gen",
+    "registers": [
+      235
+    ]
+  },
+  {
+    "key": "sg0lp1_number_smartload_off_voltage",
+    "name": "SmartLoad Off Voltage",
+    "domain": "number",
+    "suffix": "smartload_off_voltage",
+    "menu": "gen",
+    "registers": [
+      236
+    ]
+  },
+  {
+    "key": "sg0lp1_number_smartload_off",
+    "name": "SmartLoad Off",
+    "domain": "number",
+    "suffix": "smartload_off",
+    "menu": "gen",
+    "registers": [
+      237
+    ]
+  },
+  {
+    "key": "sg0lp1_number_smartload_on_voltage",
+    "name": "SmartLoad On Voltage",
+    "domain": "number",
+    "suffix": "smartload_on_voltage",
+    "menu": "gen",
+    "registers": [
+      238
+    ]
+  },
+  {
+    "key": "sg0lp1_number_smartload_on",
+    "name": "SmartLoad On",
+    "domain": "number",
+    "suffix": "smartload_on",
+    "menu": "gen",
+    "registers": [
+      239
+    ]
+  },
+  {
+    "key": "sg0lp1_number_generator_min_pv_power",
+    "name": "Generator Min PV Power",
+    "domain": "number",
+    "suffix": "generator_min_pv_power",
+    "menu": "gen",
+    "registers": [
+      241
+    ]
+  },
+  {
+    "key": "sg0lp1_select_charging_signal",
+    "name": "Charging Signal",
+    "domain": "select",
+    "suffix": "charging_signal",
+    "menu": "gen",
+    "registers": [
+      242
+    ]
+  },
+  {
+    "key": "sg0lp1_select_energy_pattern",
+    "name": "Energy Pattern",
+    "domain": "select",
+    "suffix": "energy_pattern",
+    "menu": "work",
+    "registers": [
+      243
+    ]
+  },
+  {
+    "key": "sg0lp1_select_work_mode",
+    "name": "Work Mode",
+    "domain": "select",
+    "suffix": "work_mode",
+    "menu": "work",
+    "registers": [
+      244
+    ]
+  },
+  {
+    "key": "sg0lp1_number_export_surplus_power",
+    "name": "Export Surplus Power",
+    "domain": "number",
+    "suffix": "export_surplus_power",
+    "menu": "work",
+    "registers": [
+      245
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_export_surplus",
+    "name": "Export Surplus",
+    "domain": "switch",
+    "suffix": "export_surplus",
+    "menu": "work",
+    "registers": [
+      247
+    ]
+  },
+  {
+    "key": "sg0lp1_number_pv_power",
+    "name": "PV Power",
+    "domain": "number",
+    "suffix": "pv_power",
+    "menu": "work",
+    "registers": [
+      53
+    ]
+  },
+  {
+    "key": "sg0lp1_select_time_of_use",
+    "name": "Time of Use",
+    "domain": "select",
+    "suffix": "time_of_use",
+    "menu": "work",
+    "registers": [
+      248
+    ]
+  },
+  {
+    "key": "sg0lp1_time_program_1_time",
+    "name": "Program 1 Time",
+    "domain": "time",
+    "suffix": "program_1_time",
+    "menu": "work",
+    "registers": [
+      250
+    ]
+  },
+  {
+    "key": "sg0lp1_time_program_2_time",
+    "name": "Program 2 Time",
+    "domain": "time",
+    "suffix": "program_2_time",
+    "menu": "work",
+    "registers": [
+      251
+    ]
+  },
+  {
+    "key": "sg0lp1_time_program_3_time",
+    "name": "Program 3 Time",
+    "domain": "time",
+    "suffix": "program_3_time",
+    "menu": "work",
+    "registers": [
+      252
+    ]
+  },
+  {
+    "key": "sg0lp1_time_program_4_time",
+    "name": "Program 4 Time",
+    "domain": "time",
+    "suffix": "program_4_time",
+    "menu": "work",
+    "registers": [
+      253
+    ]
+  },
+  {
+    "key": "sg0lp1_time_program_5_time",
+    "name": "Program 5 Time",
+    "domain": "time",
+    "suffix": "program_5_time",
+    "menu": "work",
+    "registers": [
+      254
+    ]
+  },
+  {
+    "key": "sg0lp1_time_program_6_time",
+    "name": "Program 6 Time",
+    "domain": "time",
+    "suffix": "program_6_time",
+    "menu": "work",
+    "registers": [
+      255
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_1_power",
+    "name": "Program 1 Power",
+    "domain": "number",
+    "suffix": "program_1_power",
+    "menu": "work",
+    "registers": [
+      256
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_2_power",
+    "name": "Program 2 Power",
+    "domain": "number",
+    "suffix": "program_2_power",
+    "menu": "work",
+    "registers": [
+      257
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_3_power",
+    "name": "Program 3 Power",
+    "domain": "number",
+    "suffix": "program_3_power",
+    "menu": "work",
+    "registers": [
+      258
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_4_power",
+    "name": "Program 4 Power",
+    "domain": "number",
+    "suffix": "program_4_power",
+    "menu": "work",
+    "registers": [
+      259
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_5_power",
+    "name": "Program 5 Power",
+    "domain": "number",
+    "suffix": "program_5_power",
+    "menu": "work",
+    "registers": [
+      260
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_6_power",
+    "name": "Program 6 Power",
+    "domain": "number",
+    "suffix": "program_6_power",
+    "menu": "work",
+    "registers": [
+      261
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_1_voltage",
+    "name": "Program 1 Voltage",
+    "domain": "number",
+    "suffix": "program_1_voltage",
+    "menu": "work",
+    "registers": [
+      262
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_2_voltage",
+    "name": "Program 2 Voltage",
+    "domain": "number",
+    "suffix": "program_2_voltage",
+    "menu": "work",
+    "registers": [
+      263
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_3_voltage",
+    "name": "Program 3 Voltage",
+    "domain": "number",
+    "suffix": "program_3_voltage",
+    "menu": "work",
+    "registers": [
+      264
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_4_voltage",
+    "name": "Program 4 Voltage",
+    "domain": "number",
+    "suffix": "program_4_voltage",
+    "menu": "work",
+    "registers": [
+      265
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_5_voltage",
+    "name": "Program 5 Voltage",
+    "domain": "number",
+    "suffix": "program_5_voltage",
+    "menu": "work",
+    "registers": [
+      266
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_6_voltage",
+    "name": "Program 6 Voltage",
+    "domain": "number",
+    "suffix": "program_6_voltage",
+    "menu": "work",
+    "registers": [
+      267
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_1_soc",
+    "name": "Program 1 SOC",
+    "domain": "number",
+    "suffix": "program_1_soc",
+    "menu": "work",
+    "registers": [
+      268
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_2_soc",
+    "name": "Program 2 SOC",
+    "domain": "number",
+    "suffix": "program_2_soc",
+    "menu": "work",
+    "registers": [
+      269
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_3_soc",
+    "name": "Program 3 SOC",
+    "domain": "number",
+    "suffix": "program_3_soc",
+    "menu": "work",
+    "registers": [
+      270
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_4_soc",
+    "name": "Program 4 SOC",
+    "domain": "number",
+    "suffix": "program_4_soc",
+    "menu": "work",
+    "registers": [
+      271
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_5_soc",
+    "name": "Program 5 SOC",
+    "domain": "number",
+    "suffix": "program_5_soc",
+    "menu": "work",
+    "registers": [
+      272
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_6_soc",
+    "name": "Program 6 SOC",
+    "domain": "number",
+    "suffix": "program_6_soc",
+    "menu": "work",
+    "registers": [
+      273
+    ]
+  },
+  {
+    "key": "sg0lp1_select_program_1_charging",
+    "name": "Program 1 Charging",
+    "domain": "select",
+    "suffix": "program_1_charging",
+    "menu": "work",
+    "registers": [
+      274
+    ]
+  },
+  {
+    "key": "sg0lp1_select_program_2_charging",
+    "name": "Program 2 Charging",
+    "domain": "select",
+    "suffix": "program_2_charging",
+    "menu": "work",
+    "registers": [
+      275
+    ]
+  },
+  {
+    "key": "sg0lp1_select_program_3_charging",
+    "name": "Program 3 Charging",
+    "domain": "select",
+    "suffix": "program_3_charging",
+    "menu": "work",
+    "registers": [
+      276
+    ]
+  },
+  {
+    "key": "sg0lp1_select_program_4_charging",
+    "name": "Program 4 Charging",
+    "domain": "select",
+    "suffix": "program_4_charging",
+    "menu": "work",
+    "registers": [
+      277
+    ]
+  },
+  {
+    "key": "sg0lp1_select_program_5_charging",
+    "name": "Program 5 Charging",
+    "domain": "select",
+    "suffix": "program_5_charging",
+    "menu": "work",
+    "registers": [
+      278
+    ]
+  },
+  {
+    "key": "sg0lp1_select_program_6_charging",
+    "name": "Program 6 Charging",
+    "domain": "select",
+    "suffix": "program_6_charging",
+    "menu": "work",
+    "registers": [
+      279
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_microinverter_export_cut_off",
+    "name": "Microinverter Export cut-off",
+    "domain": "switch",
+    "suffix": "microinverter_export_cut_off",
+    "menu": "gen",
+    "registers": [
+      280
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_generator_peak_shaving",
+    "name": "Generator Peak shaving",
+    "domain": "switch",
+    "suffix": "generator_peak_shaving",
+    "menu": "gen",
+    "registers": [
+      280
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_grid_peak_shaving",
+    "name": "Grid Peak shaving",
+    "domain": "switch",
+    "suffix": "grid_peak_shaving",
+    "menu": "grid",
+    "registers": [
+      280
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_generator_on_grid",
+    "name": "Generator On-Grid",
+    "domain": "switch",
+    "suffix": "generator_on_grid",
+    "menu": "gen",
+    "registers": [
+      280
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_off_grid",
+    "name": "Off Grid",
+    "domain": "switch",
+    "suffix": "off_grid",
+    "menu": "grid",
+    "registers": [
+      281
+    ]
+  },
+  {
+    "key": "sg0lp1_select_grid_frequency",
+    "name": "Grid Frequency",
+    "domain": "select",
+    "suffix": "grid_frequency",
+    "menu": "grid",
+    "registers": [
+      285
+    ]
+  },
+  {
+    "key": "sg0lp1_number_grid_voltage_protection_high",
+    "name": "Grid voltage protection - high",
+    "domain": "number",
+    "suffix": "grid_voltage_protection_high",
+    "menu": "grid",
+    "registers": [
+      287
+    ]
+  },
+  {
+    "key": "sg0lp1_number_grid_voltage_protection_low",
+    "name": "Grid voltage protection - low",
+    "domain": "number",
+    "suffix": "grid_voltage_protection_low",
+    "menu": "grid",
+    "registers": [
+      288
+    ]
+  },
+  {
+    "key": "sg0lp1_number_grid_frequency_protection_high",
+    "name": "Grid frequency protection - high",
+    "domain": "number",
+    "suffix": "grid_frequency_protection_high",
+    "menu": "grid",
+    "registers": [
+      289
+    ]
+  },
+  {
+    "key": "sg0lp1_number_grid_frequency_protection_low",
+    "name": "Grid frequency protection - low",
+    "domain": "number",
+    "suffix": "grid_frequency_protection_low",
+    "menu": "grid",
+    "registers": [
+      290
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_generator_grid_side",
+    "name": "Generator Grid side",
+    "domain": "switch",
+    "suffix": "generator_grid_side",
+    "menu": "gen",
+    "registers": [
+      291
+    ]
+  },
+  {
+    "key": "sg0lp1_number_generator_peak_shaving",
+    "name": "Generator Peak shaving",
+    "domain": "number",
+    "suffix": "generator_peak_shaving",
+    "menu": "gen",
+    "registers": [
+      292
+    ]
+  },
+  {
+    "key": "sg0lp1_number_grid_peak_shaving",
+    "name": "Grid Peak shaving",
+    "domain": "number",
+    "suffix": "grid_peak_shaving",
+    "menu": "grid",
+    "registers": [
+      293
+    ]
+  },
+  {
+    "key": "sg0lp1_select_battery_bms_type",
+    "name": "Battery BMS Type",
+    "domain": "select",
+    "suffix": "battery_bms_type",
+    "menu": "battery",
+    "registers": [
+      325
+    ]
+  },
+  {
+    "key": "sg0lp1_select_meter",
+    "name": "Meter",
+    "domain": "select",
+    "suffix": "meter",
+    "menu": "basic",
+    "registers": [
+      326
+    ]
+  },
+  {
+    "key": "sg0lp1_select_ac_coupling",
+    "name": "AC Coupling",
+    "domain": "select",
+    "suffix": "ac_coupling",
+    "menu": "gen",
+    "registers": [
+      326
+    ]
+  }
+];
+  for(const menu of ['battery','work','grid','gen','basic']){
+    const items=sg0lp1Controls.filter(item=>item.menu===menu);
+    for(let offset=0;offset<items.length;offset+=6){
+      const index=menus[menu].length;
+      menus[menu].push('Solarman '+(Math.floor(offset/6)+1));
+      pages[menu+':'+index]='<p class="settings-hint">SG0*LP1 · Solarman</p>'+grid(items.slice(offset,offset+6).map(item=>field(item.key,item.name,item.domain==='time'?'select':item.domain)));
+      for(const item of items.slice(offset,offset+6))fields.find(f=>f[0]===item.key)[1]=item.domain;
+    }
+  }
+  root.AnmaDeyePages={pages,fields,menus,esc,batteryExtra,workCt,sg0lp1Controls,css:`
     :host{container-type:inline-size;max-width:var(--lcd-viewport-width,720px);margin-inline:auto;width:100%}
     .deye-function-limits .lcd-number:not([data-setting="ats"]){flex-direction:column-reverse;align-items:flex-start}.settings-page[data-settings-page="basic:0"]>.deye-inline{grid-template-columns:repeat(3,minmax(0,1fr))!important}
     .deye-gen-layout{display:grid;grid-template-columns:1fr 1fr;gap:16px}.deye-gen-layout .lcd-number{flex-direction:column;align-items:flex-start}.deye-gen-layout .deye-column{justify-content:space-between}.deye-clock .lcd-number{flex-direction:column;align-items:stretch}.deye-clock .lcd-number-value{display:flex;max-inline-size:none!important;inline-size:100%!important}.deye-clock input{min-width:0;width:100%}.deye-clock button{background:#dce8bf;color:#18302c;border:1px solid #eef6dd;min-width:24px;font:inherit}.deye-language-center{display:grid;justify-items:center;gap:18px;padding-top:70px}.deye-language-center .deye-language-setting{display:flex;flex-direction:column;text-align:center;gap:10px}.deye-language-center .deye-live{justify-content:center;gap:6px}.deye-parallel-top{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}.deye-parallel-top>.lcd-number{flex-direction:column;align-items:center}.deye-parallel-bottom{border-top:1px solid #cad9cd;padding-top:10px}.deye-radio input{border-radius:50%}.deye-indent{padding-left:25px}.deye-advanced-spacer{height:24px}
@@ -1089,13 +2054,34 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
   const cardTag = "anma-deye-lcd";
   if (customElements.get(cardTag)) return;
 
-  const version = "0.5";
-  const models = [6, 8, 10, 12, 15, 20, 30, 80, 160];
+  const version = "0.6";
+  const models = [5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
   const themes = [
     { value: "classic", label: "КЛАСіК" },
     { value: "anma", label: "ANMA" },
   ];
+  const palettes = [
+    { value: "dark", label: "Темна / Dark" },
+    { value: "light", label: "Світла / Light" },
+    { value: "custom", label: "Власна / Custom" },
+  ];
+  const hexColor = (value, fallback) => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+  function colorLuminance(hex) {
+    const channels = hex.slice(1).match(/../g).map(channel => parseInt(channel, 16) / 255);
+    const [r, g, b] = channels.map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  function appearance(config) {
+    const palette = palettes.some(option => option.value === config.lcd_palette) ? config.lcd_palette : "dark";
+    const background = palette === "custom" ? hexColor(config.lcd_background_color, "#f4f6f8") : "#f4f6f8";
+    const accent = palette === "custom" ? hexColor(config.lcd_accent_color, "#b34c00") : "#b34c00";
+    const luminance = colorLuminance(background);
+    const ink = luminance > 0.179 ? "#101820" : "#f8fafc";
+    const accentLuminance = colorLuminance(accent);
+    const contrast = (Math.max(luminance, accentLuminance) + 0.05) / (Math.min(luminance, accentLuminance) + 0.05);
+    return { palette, background, accent, ink, accentInk: contrast >= 4.5 ? accent : ink };
+  }
   const phaseOptions = [
     { value: "1", label: "1 фаза" },
     { value: "3", label: "3 фази" },
@@ -1166,6 +2152,8 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
     settingBindings.push([`TOU ${i}`,[[`tou_${i}_charging`,'select',`Program ${i} Charging · Grid / Generator / Both`]]]);
     const field=settingBindings.flatMap(([,fs])=>fs).find(f=>f[0]===`tou_${i}_time`);if(field)field[1]=['select','time'];
   }
+  settingBindings.push(['SG0*LP1 · shared LCD settings', [['lcd_comm_settings', 'number', 'LCD communication settings · register 330']]]);
+  settingBindings.push(['SG0*LP1 · weekly schedule', [['lcd_tou_settings', 'number', 'TOU weekdays · register 248']]]);
   const settingFields = settingBindings.flatMap(([, fields]) => fields);
   const bindingDomains = Object.fromEntries(settingFields.map(([name, domain]) => [name, domain]));
   const batteryChoices = {
@@ -1310,6 +2298,76 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
       `<path d="M-2.9-12.6-2.65-16.1Q-2.6-16.7-2-16.7h4q.6 0 .65.6l.25 3.5Z" transform="rotate(${index * 30})"/>`
     ).join("")}
     <circle r="3.45"/>`;
+  const anmaIconDefinitions = `
+    <linearGradient id="anma-icon-metal" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#f2f7fa"/><stop offset=".48" stop-color="#a9bdca"/><stop offset="1" stop-color="#668296"/>
+    </linearGradient>
+    <linearGradient id="anma-icon-metal-side" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#839dad"/><stop offset="1" stop-color="#364e61"/>
+    </linearGradient>
+    <linearGradient id="anma-icon-glass" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#4b95c3"/><stop offset=".48" stop-color="#286189"/><stop offset="1" stop-color="#183449"/>
+    </linearGradient>
+    <linearGradient id="anma-icon-accent" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#ffe1ad"/><stop offset=".42" style="stop-color:var(--anma-icon-accent,#ff8a32)"/><stop offset="1" style="stop-color:var(--anma-icon-accent-shadow,#a84315)"/>
+    </linearGradient>
+    <radialGradient id="anma-icon-sun" cx=".3" cy=".25" r=".8">
+      <stop stop-color="#fff3bc"/><stop offset=".48" stop-color="#ffc964"/><stop offset="1" style="stop-color:var(--anma-icon-accent,#ff8a32)"/>
+    </radialGradient>
+    <linearGradient id="anma-icon-house-front" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#f6f8f9"/><stop offset="1" stop-color="#b0c2cc"/>
+    </linearGradient>
+    <linearGradient id="anma-icon-gauge-shadow" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#182c3d" stop-opacity=".3"/><stop offset="1" stop-color="#182c3d" stop-opacity=".015"/>
+    </linearGradient>`;
+  const anmaIcons = {
+    solar: `<ellipse cx="1" cy="24" rx="24" ry="3.7" fill="url(#anma-icon-gauge-shadow)"/>
+      <g transform="translate(-15 -17)">
+        <path d="M0-10v-3M0 10v3M-10 0h-3M10 0h3M-7.1-7.1l-2.2-2.2M7.1-7.1l2.2-2.2M-7.1 7.1l-2.2 2.2" stroke="var(--anma-icon-accent,#ff8a32)" stroke-width="1.7"/>
+        <circle r="7.2" fill="url(#anma-icon-sun)" stroke="#c17b30" stroke-width=".65"/>
+        <path d="M-4-1a5 5 0 0 1 4-4" fill="none" stroke="#fff7df" stroke-width="1.2"/>
+      </g>
+      <path d="M-7 13v8l-7 2 2 2 20-4-2-2-7 1v-8" fill="url(#anma-icon-metal-side)" stroke="#334c5f" stroke-width="1"/>
+      <path d="M-23-1 15-11 27 9-11 21-23 1z" fill="#28465b" stroke="#243d50" stroke-width=".8"/>
+      <path d="M-23-3 15-13 27 7-11 19z" fill="url(#anma-icon-glass)" stroke="url(#anma-icon-metal)" stroke-width="2.2"/>
+      <path d="M-10.3-6.3 1.7 15M2.3-9.7l12 21M-17 4 21-6M-13 11 25 1" fill="none" stroke="#a0c9dc" stroke-opacity=".86" stroke-width=".95"/>
+      <path d="M-20-2 13-11 17-4-16 5z" fill="#dbf5ff" fill-opacity=".13"/>
+      <path d="M-22-3 15-13" stroke="#f5fbff" stroke-width="1.2"/>`,
+    grid: `<ellipse cx="1" cy="25" rx="23" ry="3.6" fill="url(#anma-icon-gauge-shadow)"/>
+      <path d="M-3-24 5-25 21 20 13 24 0-18-13 24-22 20-7-25z" fill="url(#anma-icon-metal-side)" stroke="#314b5b" stroke-width=".8"/>
+      <path d="M-7-24h9L16 23h-5L-3-18l-14 41h-5z" fill="url(#anma-icon-metal)" stroke="#364e61" stroke-width=".8"/>
+      <path d="M-4-20 3-21 13 19M-5-19-18 20" stroke="#eff7fb" stroke-width=".85"/>
+      <path d="M-13-7 8-12M-11-13 11-2M-17 8 13 13M-14 3 10 19M-17 22 18 20" fill="none" stroke="#314d62" stroke-width="2.3"/>
+      <path d="M-13-7 8-12M-17 8 13 13M-17 22 18 20" stroke="#b7cbd7" stroke-width=".7"/>
+      <path d="M-21-13 15-18 22-15-14-10zM-26 2 19-5 26-1-19 6z" fill="url(#anma-icon-metal)" stroke="#3b5668" stroke-width=".85"/>
+      <path d="M-21-12v7M16-17v7M-25 4v7M22-2v7" stroke="url(#anma-icon-accent)" stroke-width="2.4"/>
+      <path d="M-24-8h6M13-13h6M-28 8h6M19 2h6" stroke="#263e51" stroke-width="1.35"/>`,
+    house: `<ellipse cx="0" cy="25" rx="26" ry="4" fill="url(#anma-icon-gauge-shadow)"/>
+      <path d="M-22 21-7 27 25 16 11 10z" fill="url(#anma-icon-metal-side)" stroke="#415c6c" stroke-width=".7"/>
+      <path d="M-18-3 0-18 18-3v22L0 25-18 18z" fill="url(#anma-icon-house-front)" stroke="#3e5565" stroke-width=".9"/>
+      <path d="M0-18 18-3 23-10 23 14 0 25V-3z" fill="#839ba9" stroke="#3e5565" stroke-width=".9"/>
+      <path d="M-21-4-3-22 5-25 26-9 18-4 0-17-18 0z" fill="url(#anma-icon-accent)" stroke="#944322" stroke-width=".85"/>
+      <path d="M-3-22 5-25 26-9 19-8z" fill="#ffe0a0" fill-opacity=".55"/>
+      <path d="M0-17 18-4 26-9" fill="none" stroke="#9f4c29" stroke-width="1"/>
+      <path d="M8-20v-5l5-2 4 3v10" fill="url(#anma-icon-metal)" stroke="#536b78" stroke-width=".9"/>
+      <path d="M17-24v9l-4-3v-9z" fill="#587384"/>
+      <path d="M-13 3-6 0v10l-7 3z" fill="url(#anma-icon-glass)" stroke="#546e7e" stroke-width="1.1"/>
+      <path d="M-9.5 1.5v10M-13 8l7-3" stroke="#d9e9f0" stroke-width=".75"/>
+      <path d="M6 9 15 6v13l-9 4z" fill="url(#anma-icon-glass)" stroke="#405a6d" stroke-width="1"/>
+      <path d="M7 10 14 8v2l-7 2z" fill="#e9f8fb" fill-opacity=".3"/>
+      <circle cx="12.5" cy="15" r=".85" fill="#ffce79"/>`,
+    battery: `<ellipse cx="0" cy="20" rx="24" ry="3.3" fill="url(#anma-icon-gauge-shadow)"/>
+      <path d="M-22-4-13-9 19-9 24-5 24 12 15 17-19 17-23 13z" fill="url(#anma-icon-metal-side)" stroke="#304b5e" stroke-width="1"/>
+      <path d="M-22-4-13-9 19-9 24-5 17-1-20 0z" fill="url(#anma-icon-metal)" stroke="#738b99" stroke-width=".65"/>
+      <rect x="-23" y="-4" width="42" height="21" rx="3.6" fill="url(#anma-icon-metal)" stroke="#344d60" stroke-width="1"/>
+      <rect x="-20" y="-1" width="35" height="15" rx="2.2" fill="#20394c" stroke="#718d9d" stroke-width=".8"/>
+      <path d="M19 1h5l4-2v7l-4 3h-5z" fill="url(#anma-icon-accent)" stroke="#9c4a23" stroke-width=".65"/>
+      <rect x="-17.5" y="1.4" width="8" height="10" rx="1.1" fill="url(#anma-icon-accent)"/><rect x="-7.5" y="1.4" width="8" height="10" rx="1.1" fill="url(#anma-icon-accent)" fill-opacity=".76"/>
+      <path d="M8 0.4 3 7h4l-1 5.5 8-8H9l2-4z" fill="#ffe2a2"/>
+      <path d="M-20-2h34" stroke="#f8fcff" stroke-width=".8" stroke-opacity=".85"/>`,
+    dual: `<ellipse cx="0" cy="18" rx="20" ry="2.5" fill="url(#anma-icon-gauge-shadow)"/>
+      ${[-10,10].map(x=>`<g transform="translate(${x} 0)"><path d="M-8-8-4-11H7l3 3v23l-4 3H-5l-3-3z" fill="url(#anma-icon-metal-side)" stroke="#304b5e" stroke-width=".7"/><rect x="-8" y="-8" width="15" height="25" rx="2.2" fill="url(#anma-icon-metal)" stroke="#344d60" stroke-width=".85"/><path d="M-4-11h7v3h-7z" fill="url(#anma-icon-accent)"/><rect x="-5.5" y="-5" width="10" height="18" rx="1.2" fill="#294354"/><path d="M1-3-4 5h4l-2 5 7-8H1z" fill="url(#anma-icon-accent)"/></g>`).join('')}`,
+  };
   const icons = {
     solar: `<g transform="translate(-10.6 -8.2)" fill="currentColor">
       <circle r="11.15"/>${sunRays}
@@ -1326,7 +2384,8 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
       M-4.35-8.95h8.7M-4.35 1.6h8.7M-7.05 11.7h14.1" fill="none" stroke="currentColor" stroke-width="1.18" stroke-linejoin="round"/>
     <rect x="-13.7" y="21" width="27.4" height="3.2" rx=".25" fill="currentColor"/>`,
     battery: `<rect x="-23" y="-9" width="44" height="21" rx="3" fill="none" stroke="currentColor" stroke-width="2.3"/>
-    <path d="M22-3h3v9h-3M-15-6 3-1-1-6 16 10-18-5 1 6z" fill="currentColor"/>`,
+    <path d="M22-3h3v9h-3Z" fill="currentColor"/>
+    <path d="M2-6 -7 3H0L-3 10 9 0H2L5-6Z" fill="currentColor"/>`,
     dual: [-7, 7].map(x => `<g transform="translate(${x} 0)"><rect x="-5.8" y="-9" width="11.6" height="24" rx="1.7" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M-2-11h4v2h-4m4 3-6 10h4l-2 7 6-10H0Z" fill="currentColor"/></g>`).join(""),
     house: `<path d="M-24-5 0-18l10 5v-5h5v8l9 5-2 3L0-14-22-2Z" fill="currentColor"/>
     <path d="M-18-1 0-11l18 10v21h-36zm10 5v12h6V4zm10 0v12h6V4zM-19 23h38l3 3h-44z" fill="currentColor" fill-rule="evenodd"/>`,
@@ -1428,31 +2487,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
       <rect x="-5.3" y="-9" width="10.6" height="24" rx="1.8" fill="url(#deye-technika-icon-light)" stroke="#2e4840" stroke-width="1.1"/>
       <path d="M-2-11h4v2h-4zM-1 0l-3 5.6h3l-.9 4.5 4.6-6.1H.1L1.1 0z" fill="url(#deye-technika-icon-dark)"/>
     </g>`).join("") : technikaIcons[icon];
-    // Optical bounds stay within each dial; the battery leaves room above for SOC.
-    const anmaIcons={
-      solar:`<circle cx="-13" cy="-15" r="6" fill="#ff8a32" stroke="none"/>
-        <path d="M-13-26v2M-24-15h2M-21-23l2 2M-5-23l-2 2M-2-15h-2" stroke="#ff8a32"/>
-        <path d="M-19-4H19L24 16H-24Z" fill="#303840"/>
-        <path d="M-7-4l-2 20M7-4l2 20M-21 3h42M-22 10h44" stroke="#ff8a32" stroke-width="1.3"/>
-        <path d="M-5 16v7M5 16v7M-12 23h24"/><path d="M-18-2h10" stroke="#ffffff" stroke-opacity=".45" stroke-width=".8"/>`,
-      grid:`<path d="M-5-24H5L16 23H-16Z" fill="#303840"/>
-        <path d="M-17-12H17M-23 0H23M-20 23H20"/>
-        <path d="M-7-12L10 0M7-12L-10 0M-10 0L16 23M10 0L-16 23" stroke="#ff8a32" stroke-width="1.5"/>
-        <path d="M-17-12v5M17-12v5M-23 0v5M23 0v5M-19-9h4M15-9h4M-25 3h4M21 3h4" stroke="#ff8a32"/>`,
-      house:`<path d="M-19-2V21H19V-2L0-18Z" fill="#303840"/>
-        <path d="M-25 1L0-22 25 1" stroke="#ff8a32" stroke-width="2.7"/>
-        <path d="M12-13v-8h6v14"/>
-        <rect x="-12" y="2" width="8" height="8" rx="1" fill="#ff8a32" stroke="none"/>
-        <path d="M4 21V3h9v18M-22 24h44"/><path d="M-8 2v8M-12 6h8" stroke="#202830" stroke-width="1"/><path d="M-16-2L0-16 16-2" stroke="#ffffff" stroke-opacity=".25" stroke-width=".8"/>`,
-      battery:`<rect x="-23" y="-5" width="43" height="22" rx="4" fill="#303840"/><path d="M-18-2H14" stroke="#ffffff" stroke-opacity=".25" stroke-width=".8"/>
-        <path d="M22 2h3v8h-3" stroke="#ff8a32"/>
-        <rect x="-19" y="-1" width="8" height="14" rx="1.5" fill="#ff8a32" stroke="none"/>
-        <rect x="-8" y="-1" width="8" height="14" rx="1.5" fill="#ff8a32" fill-opacity=".6" stroke="none"/>
-        <path d="M10-1L5 6h5l-2 7 8-9h-5l2-5Z" fill="#ff8a32" stroke="none"/>`,
-      dual:`<rect x="-19" y="-8" width="16" height="25" rx="3" fill="#303840"/><rect x="3" y="-8" width="16" height="25" rx="3" fill="#303840"/>
-        <path d="M-14-11h6M8-11h6" stroke="#ff8a32"/><path d="M-9-4l-6 9h5l-2 7 7-10h-5zM13-4L7 5h5l-2 7 7-10h-5z" fill="#ff8a32" stroke="none"/><path d="M-16 14h10M6 14h10" stroke="#ffffff" stroke-opacity=".25" stroke-width=".8"/>`
-    };
-    return `<g class="classic-only">${icons[icon]}</g><g class="technika-only" aria-hidden="true">${technika}</g><g class="anma-only" aria-hidden="true" fill="none" stroke="#d4dce2" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${anmaIcons[icon]||anmaIcons.house}</g>`;
+    return `<g class="classic-only">${icons[icon]}</g><g class="technika-only" aria-hidden="true">${technika}</g><g class="anma-only" aria-hidden="true" fill="none" stroke="none" stroke-linecap="round" stroke-linejoin="round">${anmaIcons[icon]||anmaIcons.house}</g>`;
   }
 
   function gauge({ key, label, icon, x, y }) {
@@ -1844,7 +2879,19 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
     </div></section>`;
   }
 
-  function settingValue(entity, domain) {
+  function settingValue(entity, domain, timeZone) {
+    if (domain === "datetime") {
+      const raw = entity?.state || '';
+      if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$/.test(raw)) return raw.replace(' ', 'T').slice(0, 16);
+      if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(raw) || !timeZone) return null;
+      try {
+        const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+          timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+        }).formatToParts(new Date(raw)).map(({ type, value }) => [type, value]));
+        return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+      } catch { return null; }
+    }
     if (domain === "time") return /^\d{2}:\d{2}(:\d{2})?$/.test(entity?.state||"") ? entity.state.slice(0,5) : null;
     if (domain === "number") return reading(entity);
     if (domain === "select") {
@@ -1955,7 +3002,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
     .grid-outage text { fill:currentColor; font-size:11px; font-weight:650; text-anchor:middle; }
     .wire[data-disconnected] .grid-outage { display:inline; }
     .screen [role="button"] { cursor:pointer; }
-    .screen [role="button"]:focus-visible { outline:none; }
+    .screen [role="button"]:focus { outline:none; }
     .screen [role="button"]:focus-visible .hit { stroke:#346e30; stroke-width:1; stroke-dasharray:3 2; }
     [data-clock-tap],[data-open-about] { touch-action:manipulation; }
     .about { position:relative; width:100%; aspect-ratio:400/268; overflow:hidden; color:#f2f7f8; background:linear-gradient(135deg,#292461,#0b6269); text-align:start; }
@@ -2300,7 +3347,60 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
     }
   `;
 
-  const responsiveStyles = extra.css + '@container (max-width:450px){.settings{min-block-size:370px}.deye-table th{white-space:nowrap;font-size:10px}}';
+  const responsiveStyles = extra.css + '@container (max-width:450px){.settings{min-block-size:370px}.deye-table th{white-space:nowrap;font-size:10px}}' + `
+    .anma-gear {display:none}
+    :host([data-theme="anma"]) .anma-gear {display:inline}
+    :host([data-theme="anma"]) [data-gear] .classic-only {display:none}
+    :host([data-theme="anma"][data-palette-adjusted]) {
+      --palette-surface:color-mix(in srgb,var(--palette-bg) 94%,var(--palette-ink));
+      --palette-track:color-mix(in srgb,var(--palette-bg) 77%,var(--palette-ink));
+      --palette-wire:color-mix(in srgb,var(--palette-bg) 40%,var(--palette-ink));
+      --anma-icon-accent:var(--palette-accent);
+      --anma-icon-accent-shadow:color-mix(in srgb,var(--palette-accent) 63%,#172b3a);
+    }
+    :host([data-theme="anma"][data-palette-adjusted]) ha-card,
+    :host([data-theme="anma"][data-palette-adjusted]) .screen,
+    :host([data-theme="anma"][data-palette-adjusted]) .lcd-fullscreen-dialog,
+    :host([data-theme="anma"][data-palette-adjusted]) .lcd-fullscreen-dialog::backdrop {background:var(--palette-bg);border-color:var(--palette-track)}
+    :host([data-theme="anma"][data-palette-adjusted]) .top,
+    :host([data-theme="anma"][data-palette-adjusted]) .scale,
+    :host([data-theme="anma"][data-palette-adjusted]) .unit,
+    :host([data-theme="anma"][data-palette-adjusted]) .parallel {fill:var(--palette-ink)}
+    :host([data-theme="anma"][data-palette-adjusted]) .track {stroke:var(--palette-track)}
+    :host([data-theme="anma"][data-palette-adjusted]) .wire-track {stroke:var(--palette-wire)}
+    :host([data-theme="anma"][data-palette-adjusted]) .value,
+    :host([data-theme="anma"][data-palette-adjusted]) .soc,
+    :host([data-theme="anma"][data-palette-adjusted]) .soc-side,
+    :host([data-theme="anma"][data-palette-adjusted]) .status-text {fill:var(--palette-accent-ink)}
+    :host([data-theme="anma"][data-palette-adjusted]) .status {fill:var(--palette-surface);stroke:var(--palette-accent-ink)}
+    :host([data-theme="anma"][data-palette-adjusted]) .screen[data-status="fault"] .status {stroke:#bc3b2b}
+    :host([data-theme="anma"][data-palette-adjusted]) .screen[data-status="fault"] .status-text {fill:#bc3b2b}
+    :host([data-theme="anma"][data-palette-adjusted]) .screen[data-status="missing"] .status {stroke:var(--palette-wire)}
+    :host([data-theme="anma"][data-palette-adjusted]) .screen[data-status="missing"] .status-text {fill:var(--palette-ink)}
+    :host([data-theme="anma"][data-palette-adjusted]) .dot,
+    :host([data-theme="anma"][data-palette-adjusted]) .arrow,
+    :host([data-theme="anma"][data-palette-adjusted]) [data-gear] {fill:var(--palette-accent-ink)}
+    :host([data-theme="anma"][data-palette-adjusted]) .grid-outage [fill="#ffffff"] {fill:var(--palette-bg)}
+    :host([data-theme="anma"][data-palette-adjusted]) .settings,
+    :host([data-theme="anma"][data-palette-adjusted]) .details-screen {
+      --lcd-ink:var(--palette-ink);--lcd-line:var(--palette-wire);--lcd-field:var(--palette-surface);
+      --lcd-dark:var(--palette-ink);--lcd-button:var(--palette-surface);--lcd-hover:var(--palette-track);
+      --lcd-hint:var(--palette-ink);--lcd-focus:var(--palette-accent-ink);
+      --details-ink:var(--palette-ink);--details-muted:var(--palette-ink);--details-rule:var(--palette-track);
+      --details-zero:var(--palette-wire);--details-edge:var(--palette-accent-ink);--details-metric-edge:var(--palette-track);
+      --details-metric-face:var(--palette-surface);--details-plot-face:var(--palette-surface);--details-line:var(--palette-accent-ink);
+      --details-focus:var(--palette-accent-ink);background:var(--palette-bg);color:var(--palette-ink);
+    }
+    :host([data-theme="anma"][data-palette-adjusted]) .settings-header,
+    :host([data-theme="anma"][data-palette-adjusted]) .details-header,
+    :host([data-theme="anma"][data-palette-adjusted]) .settings-tile,
+    :host([data-theme="anma"][data-palette-adjusted]) .settings-button,
+    :host([data-theme="anma"][data-palette-adjusted]) .lcd-number input,
+    :host([data-theme="anma"][data-palette-adjusted]) .lcd-number select,
+    :host([data-theme="anma"][data-palette-adjusted]) .lcd-fullscreen-button {background:var(--palette-surface);color:var(--palette-ink);border-color:var(--palette-wire)}
+    :host([data-theme="anma"][data-palette-adjusted]) .settings-tile:hover,
+    :host([data-theme="anma"][data-palette-adjusted]) .settings-button:enabled:hover {background:var(--palette-track)}
+  `;
   class DeyeLcd extends HTMLElement {
     static getStubConfig() {
       return { lcd_theme: "anma", inverter_model: String(defaultModel), inverter_phases: "1" };
@@ -2316,7 +3416,12 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
         entity(`${source}_voltage`, false),
       ];
       const labels = {
+        solarman_prefix: "Solarman · префікс сутностей / entity prefix (deye)",
+        solarman_profile: "Solarman · профіль керування / control profile",
         lcd_theme: "Тема",
+        lcd_palette: "Палітра ANMA / ANMA palette",
+        lcd_background_color: "Фон LCD / LCD background",
+        lcd_accent_color: "Акцент LCD / LCD accent",
         inverter_model: "Модель інвертора",
         inverter_phases: "Кількість фаз",
         ...Object.fromEntries(gaugeLayout.flatMap(({ source }) =>
@@ -2346,7 +3451,12 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
       });
       return {
         schema: [
+          { name: "solarman_prefix", selector: { text: {} } },
+          { name: "solarman_profile", selector: { select: { options: [{value:'',label:'Ручні прив’язки / Manual'},{value:'sg0lp1',label:'Deye SG0*LP1 · Solarman'}] } } },
           { name: "lcd_theme", selector: { select: { mode: "dropdown", options: themes } } },
+          { name: "lcd_palette", selector: { select: { mode: "dropdown", options: palettes } } },
+          { name: "lcd_background_color", selector: { text: {} } },
+          { name: "lcd_accent_color", selector: { text: {} } },
           { name: "inverter_model", selector: { select: { mode: "dropdown", options: models.map(model => ({ value: String(model), label: modelLabel(model) })) } } },
           { name: "inverter_phases", default: "1", selector: { select: { mode: "dropdown", options: phaseOptions } } },
           group("extended_readings", "Deye · детальні показники та енергія", [...['pv_grid_tie_power','grid_ct_power','grid_ld_power','battery_soh','battery_bms_brand','battery_bms_charge_voltage','battery_bms_version'].map(name=>entity(name,false)),...Object.values(extraReadings).flat().map(([name,label])=>{labels[name]=label;return entity(name,false);}),...readings('inverter',false)]),
@@ -2381,7 +3491,10 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
         ],
         computeLabel: ({ name }) => labels[name],
         computeHelper: ({ name }) => ({
-          lcd_theme: "Тема за замовчуванням — КЛАСіК.",
+          lcd_theme: "ANMA підтримує зміну палітри. / ANMA supports palette customization.",
+          lcd_palette: "Палітра змінює кольори ANMA. / Palette changes ANMA colors.",
+          lcd_background_color: "Власна палітра: колір #RRGGBB. / Custom palette: #RRGGBB color.",
+          lcd_accent_color: "Власна палітра: колір #RRGGBB. / Custom palette: #RRGGBB color.",
           inverter_model: "Для 80 + 80 кВт вибирай сумарні сенсори потужності та сутності налаштувань Master.",
           inverter_phases: "Для 3 фаз можна під’єднати датчики L1–L3 у групах «Мережа» та «Навантаження».",
           grid_connected: "Обери двійковий датчик, у якому «вимкнено» означає, що мережі немає.",
@@ -2406,6 +3519,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
               <stop offset=".83" stop-color="#ca7825"/><stop offset="1" stop-color="#bc3e2b"/>
             </linearGradient>
             ${technikaDefinitions}
+            ${anmaIconDefinitions}
           </defs>
           <g data-clock-tap="">
             <rect x="96" y="4" width="194" height="31" fill="transparent"/>
@@ -2417,6 +3531,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
             <rect class="hit" x="-22" y="-22" width="44" height="44" rx="6" fill-opacity="0"/>
             <g class="classic-only">${gearIcon}</g>
             <g class="technika-only" aria-hidden="true">${technikaGear}</g>
+            <g class="anma-gear" aria-hidden="true"><g transform="translate(1 2)" fill="#314b5d">${gearIcon}</g><g fill="url(#anma-icon-metal)" stroke="#3e596d" stroke-width=".5">${gearIcon}</g><circle r="3.45" fill="url(#anma-icon-accent)"/><path d="M-8-6a10 10 0 0 1 12-3" fill="none" stroke="#f2f8fb" stroke-width=".8"/></g>
           </g>
           ${wireLayout.map(wire).join("")}
           <circle class="status" cx="202" cy="142" r="25" fill="${screenWhite}"/>
@@ -2599,11 +3714,19 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
         (gauge.invert && this.config?.[gauge.invert] !== config[gauge.invert])
       );
       this.config = { ...config };
+      this.explicitConfig = { ...config };
       this.shadowRoot.querySelector('[data-ui-language]').value=this.uiLanguage;
       this.setAttribute('lang',this.uiLanguage);
       this.localizer?.apply();
       const technika = false;
       this.dataset.theme = config.lcd_theme === 'classic' ? 'classic' : 'anma';
+      const colors = appearance(config);
+      this.toggleAttribute('data-palette-adjusted', colors.palette !== 'dark');
+      this.dataset.palette = colors.palette;
+      this.style.setProperty('--palette-bg', colors.background);
+      this.style.setProperty('--palette-accent', colors.accent);
+      this.style.setProperty('--palette-ink', colors.ink);
+      this.style.setProperty('--palette-accent-ink', colors.accentInk);
       this.statusSurface.setAttribute("fill", technika ? "url(#deye-technika-status)" : screenWhite);
       const requestedModel = Number(config.inverter_model);
       this.scale = models.includes(requestedModel) ? requestedModel : defaultModel;
@@ -2631,6 +3754,12 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
     set hass(hass) {
       const historyConnected = typeof this.hassData?.callWS !== "function" && typeof hass?.callWS === "function";
       this.hassData = hass;
+      if(this.explicitConfig?.solarman_prefix && window.AnmaDeyeBridge){
+        const c=this.explicitConfig;
+        const found=window.AnmaDeyeBridge.discover(hass?.states||{},c.solarman_prefix,c.inverter_phases||'1',c.solarman_profile);
+        this.config={...c};
+        for(const [key,value] of Object.entries(found))if(!this.config[key])this.config[key]=value;
+      }
       this.update();
       if (historyConnected && this.detailsKey) this.loadDetailsHistory();
     }
@@ -2934,6 +4063,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
     }
 
     closeSettings() {
+      this.gridSettingsUnlocked = false;
       if (this.settingsScreen.hidden) return;
       this.settingsSession++;
       this.settingsScreen.hidden = true;
@@ -2943,6 +4073,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
     }
 
     backFromSettings() {
+      this.gridSettingsUnlocked = false;
       if (this.settingsMenuId === null) {
         this.closeSettings();
         return;
@@ -2958,6 +4089,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
     goToSettingsPage(menuId, page) {
       const menu = settingsMenus.find(({ id }) => id === menuId);
       if (this.savingSettings || !menu || page < 0 || page >= (menu.pages?.length ?? 1)) return;
+      if (menuId !== 'grid' || this.settingsMenuId !== 'grid') this.gridSettingsUnlocked = false;
       this.settingsMenuId = menuId;
       this.settingsPage = page;
       this.settingsNotice = "";
@@ -2977,7 +4109,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
       const allowed = bindingDomains[name];
       if (!(Array.isArray(allowed) ? allowed.includes(domain) : allowed === domain)) return null;
       const entity = this.hassData?.states?.[id];
-      const value = settingValue(entity, domain);
+      const value = settingValue(entity, domain, this.hassData?.config?.time_zone);
       return value === null ? null : { name, id, domain, entity, value };
     }
 
@@ -3072,7 +4204,77 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
       }};
     }
 
+    lcdCommControl(name) {
+      const target = this.settingTarget('lcd_comm_settings');
+      const shifts = { time_sync: 0, beep: 2, clock_24_hour: 4, auto_dim: 6 };
+      const word = target?.value;
+      if (!Number.isInteger(word) || word < 0 || word > 65535 || ((word >> shifts[name]) & 3) < 2) return unavailableSetting;
+      const decode = (key, value) => key === 'clock_24_hour' ? !(value & (1 << shifts[key])) : Boolean(value & (1 << shifts[key]));
+      return { current: decode(name, word), targets: [target], writes: value => {
+        let next = word;
+        for (const [key, shift] of Object.entries(shifts)) {
+          const draft = this.settingsDrafts.get(key);
+          if (key !== name && draft?.route !== target.id) continue;
+          if (((word >> shift) & 3) < 2) throw new Error('LCD command state unavailable');
+          const raw = key === name ? value : draft.raw;
+          if (typeof raw !== 'boolean') throw new Error('Invalid LCD switch');
+          const enabled = key === 'clock_24_hour' ? !raw : raw;
+          next = (next & ~(1 << shift)) | (Number(enabled) << shift);
+        }
+        return [{ target, value: next }];
+      }};
+    }
+
+    touWeekControl(name) {
+      const target=this.settingTarget('lcd_tou_settings');
+      const keys=['time_of_use','tou_mon','tou_tue','tou_wed','tou_thu','tou_fri','tou_sat','tou_sun'];
+      const word=target?.value;
+      if(!Number.isInteger(word)||word<0||word>=65535)return unavailableSetting;
+      return {current:Boolean(word&(1<<keys.indexOf(name))),targets:[target],writes:value=>{
+        let next=word;
+        for(const [bit,key] of keys.entries()){
+          const draft=this.settingsDrafts.get(key);
+          if(key!==name&&draft?.route!==target.id)continue;
+          const enabled=key===name?value:draft.raw;
+          if(typeof enabled!=='boolean')throw new Error('Invalid TOU switch');
+          next=(next&~(1<<bit))|(Number(enabled)<<bit);
+        }
+        return [{target,value:next}];
+      }};
+    }
+
+    clockControl(name) {
+      const keys = ['clock_year', 'clock_month', 'clock_day', 'clock_hour', 'clock_minute'];
+      const target = this.settingTarget('sg0lp1_datetime_date_time');
+      if (!target) return unavailableSetting;
+      const parts = target.value.split(/[-T:]/).map(Number);
+      return {
+        current: parts[keys.indexOf(name)], targets: [target], inputType: 'text',
+        writes: value => {
+          const next = parts.map((part, index) => {
+            const draft = this.settingsDrafts.get(keys[index]);
+            return Number(keys[index] === name ? value : draft?.route === target.id ? draft.raw : part);
+          });
+          const [year, month, day, hour, minute] = next;
+          const date = new Date(Date.UTC(year, month - 1, day, hour, minute));
+          if (!next.every(Number.isInteger) || year < 2000 || year > 2099 ||
+              date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 ||
+              date.getUTCDate() !== day || date.getUTCHours() !== hour || date.getUTCMinutes() !== minute) {
+            throw new Error('Invalid date / Неправильна дата');
+          }
+          return [{ target, value: `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}T${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')}` }];
+        },
+      };
+    }
+
     readSetting(name) {
+      // This is a local editing guard, not inverter authentication or a Modbus command.
+      if(name==='grid_settings_unlock')return {current:!!this.gridSettingsUnlocked,targets:[],writes:()=>[]};
+      if(this.config?.solarman_profile==='sg0lp1'&&this.config?.lcd_tou_settings&&
+          (/^tou_(mon|tue|wed|thu|fri|sat|sun)$/.test(name)&&!this.config?.[name]||
+           name==='time_of_use'&&(!this.config?.[name]||this.config[name]===`select.${this.config.solarman_prefix}_time_of_use`)))return this.touWeekControl(name);
+      if (['time_sync','beep','auto_dim','clock_24_hour'].includes(name) && !this.config?.[name] && this.config?.solarman_profile === 'sg0lp1') return this.lcdCommControl(name);
+      if (/^clock_(year|month|day|hour|minute)$/.test(name) && !this.config?.[name] && this.config?.solarman_profile === 'sg0lp1') return this.clockControl(name);
       const program=/^tou_(\d)_(grid|gen)$/.exec(name);
       if(program&&this.config[`tou_${program[1]}_charging`])return this.programChargingControl(name,program[1],program[2]);
       if (name === "battery_mode") return this.batteryModeControl();
@@ -3091,6 +4293,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
         targets: [target],
         unit: typeof unit === "string" ? (settingUnits[unit] ?? unit) : "",
         writes: value => {
+          if(target.domain==='datetime'&&!/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/.test(value))throw new Error('Invalid date / Неправильна дата');
           if(target.domain==='time'&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(value))throw new Error('Invalid time / Неправильний час');
           if (target.domain === 'select' && !target.entity.attributes.options.includes(value)) throw new Error('Недоступний режим.');
           return [{ target, value: target.domain === "number" ? validateSettingNumber(value, target.entity.attributes ?? {}) : value }];
@@ -3116,6 +4319,16 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
 
     stageSetting(view) {
       if (view.input.disabled || !this.canEditSettings() || this.savingSettings) return;
+      if(view.element.dataset.setting==='grid_settings_unlock'){
+        const code=this.gridSettingsUnlocked?null:window.prompt('Grid Setting · введіть код розблокування');
+        const accepted=code==='7777';
+        this.gridSettingsUnlocked=accepted;
+        if(!accepted)this.clearSettingDrafts();
+        this.settingsNotice=code!==null&&!accepted?'Неправильний код. Grid Setting заблоковано.':'';
+        this.renderSettings();
+        return;
+      }
+      if(this.settingsMenuId==='grid'&&!this.gridSettingsUnlocked)return;
       const { name, input } = view;
       const setting = this.readSetting(name);
       if (setting.current === null) return;
@@ -3129,7 +4342,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
     reconcileSettings() {
       for (const [id, pending] of this.pendingSettings) {
         const entity = this.hassData?.states?.[id];
-        if (!sameSetting(settingValue(entity, pending.domain), pending.value)) continue;
+        if (!sameSetting(settingValue(entity, pending.domain, this.hassData?.config?.time_zone), pending.value)) continue;
         clearTimeout(pending.timer);
         this.pendingSettings.delete(id);
       }
@@ -3139,7 +4352,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
       const menu = settingsMenus.find(({ id }) => id === this.settingsMenuId);
       const page = menu ? this.settingsPanels.get(`${menu.id}:${this.settingsPage}`) : null;
       const pageName = menu?.pages?.[this.settingsPage] ?? "";
-      this.settingsTitle.textContent = menu?.id === 'grid' ? ['Grid Setting','Grid Setting/Connect','Grid Setting/IP protection','Grid Setting/F(W)','Grid Setting/V(W) V(Q)','Grid Setting/P(Q) P(F)','Grid Setting/LVRT'][this.settingsPage] : (menu?.title ?? "System Setup");
+      this.settingsTitle.textContent = (menu?.id === 'grid' ? ['Grid Setting','Grid Setting/Connect','Grid Setting/IP protection','Grid Setting/F(W)','Grid Setting/V(W) V(Q)','Grid Setting/P(Q) P(F)','Grid Setting/LVRT'][this.settingsPage] : null) ?? menu?.title ?? "System Setup";
       this.settingsMenu.hidden = Boolean(menu);
       this.settingsBody.hidden = !menu;
       for (const panel of this.settingsPanels.values()) panel.element.hidden = panel !== page;
@@ -3152,7 +4365,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
       if (log) log.textContent = alarms && !['unknown','unavailable'].includes(alarms.state) ? String(alarms.state) : 'Журнал не підключено';
       this.reconcileSettings();
       if (!page) return;
-      this.settingsPageName.textContent = menu?.id === 'grid' ? 'Grid Set'+(this.settingsPage+1) : pageName;
+      this.settingsPageName.textContent = menu?.id === 'grid' && !pageName.startsWith('Solarman') ? 'Grid Set'+(this.settingsPage+1) : pageName;
       this.settingsPrevious.disabled = this.savingSettings || this.settingsPage === 0;
       this.settingsNext.disabled = this.savingSettings || this.settingsPage >= (menu.pages?.length ?? 1) - 1;
       this.settingsNext.style.visibility = this.settingsPage >= (menu.pages?.length ?? 1) - 1 ? 'hidden' : 'visible';
@@ -3174,7 +4387,8 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
         const available = setting.current !== null;
         const pending = setting.targets.map(({ id }) => this.pendingSettings.get(id)).filter(Boolean);
         const pendingUpdate = pending.some(item => !item.expired);
-        const disabled = !editable || !available || pendingUpdate || this.savingSettings || setting.canWrite === false;
+        const disabled = !editable || !available || pendingUpdate || this.savingSettings || setting.canWrite === false ||
+          (this.settingsMenuId==='grid'&&name!=='grid_settings_unlock'&&!this.gridSettingsUnlocked);
         const value = draft ? draft.raw : setting.current;
         connected ||= available;
         dirty ||= Boolean(draft);
@@ -3184,6 +4398,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
         for (const view of views) {
           const {element,unit}=view;let input=view.input;
           const isTime=setting.targets[0]?.domain==='time';
+          if(setting.targets[0]?.domain==='datetime'){input.type=setting.inputType || 'datetime-local';input.step='60';}
           if(isTime&&input.tagName==='SELECT'){
             const replacement=document.createElement('input');replacement.type='time';replacement.step='60';
             replacement.addEventListener('input',()=>this.stageSetting(view));input.replaceWith(replacement);view.input=input=replacement;
@@ -3227,7 +4442,8 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
       this.settingsApply.disabled = (!dirty || blocked) && !(this.settingsMenuId==='basic'&&this.settingsPage===1&&this.pendingUiLanguage);
       const message = this.settingsNotice || (this.savingSettings ? "Надсилаю зміни…" : waiting
         ? "Очікую оновлення стану в Home Assistant…" : expired
-          ? "Home Assistant ще не підтвердив зміну. Звір стан перед повторною спробою." : "");
+          ? "Home Assistant ще не підтвердив зміну. Звір стан перед повторною спробою." :
+          this.settingsMenuId==='grid'&&!this.gridSettingsUnlocked?'Для редагування введіть код у Unlock Grid Setting на першій сторінці.':"");
       this.settingsMessage.textContent = message;
       this.settingsMessage.hidden = !message;
       this.settingsMessage.toggleAttribute("data-error", Boolean(this.settingsNotice));
@@ -3249,6 +4465,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
     }
 
     async applySettings() {
+      if(this.settingsMenuId==='grid'&&!this.gridSettingsUnlocked)return;
       if(!this.settingsScreen.hidden&&!this.settingsApply.disabled&&this.settingsMenuId==='basic'&&this.settingsPage===1&&this.pendingUiLanguage){const language=this.pendingUiLanguage;this.pendingUiLanguage=null;this.setUiLanguage(language);this.renderSettings();return;}
       if (this.settingsScreen.hidden || this.settingsApply.disabled || !this.canEditSettings() || this.savingSettings) return;
       const page = this.settingsPanels.get(`${this.settingsMenuId}:${this.settingsPage}`);
@@ -3285,7 +4502,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
       this.renderSettings();
       try {
         for (const { target, value, name, route } of sequence) {
-          if (!this.isConnected || this.settingsSession !== session || !this.canEditSettings()) break;
+          if (!this.isConnected || this.settingsSession !== session || !this.canEditSettings() || (this.settingsMenuId==='grid'&&!this.gridSettingsUnlocked)) break;
           const current = this.settingTarget(target.name);
           if (this.settingRoute(this.readSetting(name)) !== route || current?.id !== target.id) {
             throw new Error("Сутність змінилася або недоступна. Перевір решту полів.");
@@ -3320,7 +4537,8 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
     async writeSetting({ id, domain }, value) {
       try {
         const target = { entity_id: id };
-        if (domain === "time") await this.hassData.callService(domain,"set_value",{time:value},target);
+        if (domain === "datetime") await this.hassData.callService(domain,"set_value",{datetime:value},target);
+        else if (domain === "time") await this.hassData.callService(domain,"set_value",{time:value},target);
         else if (domain === "number") await this.hassData.callService(domain, "set_value", { value }, target);
         else if (domain === "select") await this.hassData.callService(domain, "select_option", { option: value }, target);
         else await this.hassData.callService(domain, value ? "turn_on" : "turn_off", {}, target);
@@ -3445,7 +4663,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
   function normalize(raw={}){return Object.fromEntries(Object.entries(raw&&typeof raw==='object'?raw:{}).filter(([k,v])=>/^[a-z0-9_]+$/.test(k)&&((typeof v==='string'&&v.trim()&&v.length<200)||typeof v==='boolean')));}
   // Only propose exact, existing entity IDs within the user-selected Solarman prefix.
   // Explicit bindings always win. No cross-inverter fuzzy matching or register writes.
-  function discover(states,prefix,phases='1'){
+  function discover(states,prefix,phases='1',profile=''){
     if(!/^[a-z0-9_]+$/.test(prefix))return {};
     const result={inverter_phases:String(phases)};
     const bind=(key,domain,suffix)=>{const id=domain+'.'+prefix+'_'+suffix;if(states===null||states[id])result[key]=id;};
@@ -3461,6 +4679,17 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
     const selects={battery_control_mode:'battery_control_mode',battery_operation_mode:'battery_operation_mode',charging_signal:'charging_signal',work_mode:'work_mode',energy_pattern:'energy_pattern',time_of_use:'time_of_use',gen_port_mode:'io_mode',grid_frequency:'grid_frequency',grid_output_voltage:'grid_voltage',lithium_mode:'battery_bms_type',meter_select:'meter'};
     for(const [k,v]of Object.entries(selects))bind(k,'select',v);
     for(let i=1;i<=6;i++){bind(`tou_${i}_charging`,'select',`program_${i}_charging`);bind(`tou_${i}_time`,'time',`program_${i}_time`);for(const k of ['power','soc','voltage'])bind(`tou_${i}_${k}`,'number',`program_${i}_${k}`);}
+    if(profile==='sg0lp1')bind('lcd_comm_settings','number','anma_lcd_communication_settings');
+    if(profile==='sg0lp1'){
+      bind('lcd_tou_settings','number','anma_lcd_tou_settings');
+      for(const key of ['ct_ratio','ac_couple_high_frequency','grid_reconnect_time'])bind(key,'number','anma_lcd_'+key);
+      for(let i=1;i<=2;i++)bind(`mppt_${i}_wind`,'switch',`anma_lcd_mppt_${i}_wind`);
+      for(let i=1;i<=12;i++)for(const kind of ['voltage','current'])bind(`wind_${i}_${kind}`,'number',`anma_lcd_wind_${i}_${kind}`);
+    }
+    if(profile==='sg0lp1')for(const item of root.AnmaDeyePages?.sg0lp1Controls||[]){
+      const id=item.domain+'.'+prefix+(item.suffix?'_'+item.suffix:'');
+      if(states===null||states[id])result[item.key]=id;
+    }
     return result;
   }
   function applyDevice(raw={},device={}){
@@ -3482,6 +4711,10 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
   function data(layout,{hass=null,demo=false}={}){
     const p=layout.powerFlow||{},b=layout.bindings||{},config={lcd_theme:'anma',inverter_model:'12',inverter_phases:'1',grid_power:p.grid||b.grid_power,load_power:p.load||b.load_power,battery_power:b.battery_power,battery_soc:b.battery_soc,pv_power:b.solar_power,grid_connected:p.gridStatus,inverter_status:p.inverterStatus,invert_battery:!!p.invertBattery,invert_grid:!!p.invertGrid,...normalize(p.deye)};
     const states={...(hass?.states||{})};
+    if(config.solarman_prefix){
+      const found=discover(states,config.solarman_prefix,config.inverter_phases,config.solarman_profile);
+      for(const [key,id] of Object.entries(found))if(!config[key])config[key]=id;
+    }
     const read=(id,power=false)=>{if(!id)return null;const state=states[id];if(!state||['','unknown','unavailable'].includes(state.state)||!Number.isFinite(Number(state.state)))return null;const factor=power?({W:1,kW:1000,MW:1e6}[state.attributes?.unit_of_measurement]):1;return factor?Number(state.state)*factor:null;};
     const put=(key,value,unit)=>{const id='sensor.anma_lcd_'+key;states[id]={state:value===null?'unavailable':String(value),attributes:{unit_of_measurement:unit}};config[key]=id;};
     // Unconfigured rows are ignored; configured-but-offline channels invalidate totals.
@@ -3506,7 +4739,12 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
     lcd.addEventListener('deye-language-changed',event=>{const current=card._layout||layout;current.powerFlow={...current.powerFlow,deye:{...current.powerFlow?.deye,ui_language:event.detail.language}};card._localizer?.apply();(card._options||options).change?.(false);});
     const toolbar=document.createElement('div');toolbar.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px;font:12px system-ui;color:inherit';
     const label=document.createElement('span');label.textContent=options.demo?'DEMO · Deye LCD · тестові дані':'ANMA · Deye LCD';toolbar.append(label);
-    if(options.change){const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Прив’язки Deye LCD';summary.style.cursor='pointer';details.append(summary);details.append(editor(layout.powerFlow||{},options.uk,(next)=>{layout.powerFlow=next;options.change(layout);},{getStates:()=>options.hass?.states}));toolbar.append(details);}
+    if(options.change){const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent=options.uk?'Вигляд і прив’язки Deye LCD':'Deye LCD appearance and bindings';summary.style.cursor='pointer';details.append(summary);details.append(editor(layout.powerFlow||{},options.uk,(next,redraw,appearanceOnly)=>{
+      const current=card._layout||layout,activeOptions=card._options||options;
+      current.powerFlow=next;
+      if(appearanceOnly){refresh(card,current,activeOptions);activeOptions.change(false);}
+      else activeOptions.change(current);
+    },{getStates:()=>options.hass?.states}));toolbar.append(details);}
     card.append(toolbar);refresh(card,layout,options);card._localizer=root.AnmaDeyeI18n.attach(toolbar,()=>lcd.uiLanguage);return card;
   }
   function update(host,layout,options){let card=host.querySelector('.apf-deye');if(!card){card=render(layout,options);host.replaceChildren(card);}else refresh(card,layout,options);return card;}
@@ -3515,6 +4753,10 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
     let importedStates=null;const availableStates=()=>{const live=getStates();return live&&Object.keys(live).length?live:importedStates||{};};
     const config=normalize(raw.deye),Class=root.customElements?.get(tag),form=Class?.getConfigForm();
     if(!form)return panel;
+    const appearanceKeys=['lcd_theme','lcd_palette','lcd_background_color','lcd_accent_color'];
+    const appearanceGroup=document.createElement('fieldset');
+    const appearanceLegend=document.createElement('legend');appearanceLegend.textContent=uk?'Зовнішній вигляд Deye LCD':'Deye LCD appearance';
+    appearanceGroup.append(appearanceLegend);panel.append(appearanceGroup);
     const setup=document.createElement('fieldset');panel.append(setup);
     const legend=document.createElement('legend');legend.textContent=uk?'Solarman · підбір сутностей':'Solarman · entity mapping';setup.append(legend);
     const prefix=document.createElement('input');prefix.value='deye';prefix.placeholder=uk?'Префікс сутностей, наприклад deye':'Entity prefix, e.g. deye';prefix.setAttribute('aria-label','Solarman entity prefix');
@@ -3524,7 +4766,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
     const button=document.createElement('button');button.type='button';button.textContent=uk?'Заповнити порожні прив’язки':'Fill empty bindings';
     const status=document.createElement('p');status.setAttribute('role','status');setup.append(prefix,prefixes,phase,button,status);
     const preset=document.createElement('button');preset.type='button';preset.textContent=uk?'Стандартні прив’язки (без HA)':'Standard bindings (offline)';setup.append(preset);
-    const fillBindings=(offline=false)=>{const states=availableStates();const found=discover(offline?null:states,prefix.value.trim(),phase.value);let count=0;
+    const fillBindings=(offline=false)=>{const states=availableStates();const found=discover(offline?null:states,prefix.value.trim(),phase.value,config.solarman_profile);let count=0;
       for(const [key,id]of Object.entries(found)){if(key==='inverter_phases'||!config[key]){config[key]=id;if(key!=='inverter_phases')count++;}}
       status.textContent=offline?(uk?`Додано ${count} стандартних прив’язок. Наявність у HA не перевірена. Перевірте назви перед застосуванням.`:`Added ${count} standard bindings. Availability in HA is unverified. Review names before applying.`):(uk?`Додано ${count} прив’язок. Перевірте поля нижче. Відсутні сутності не створюються.`:`Added ${count} bindings. Review fields below. Missing entities are not created.`);
       for(const input of panel.querySelectorAll('[data-binding-key]')){const value=config[input.dataset.bindingKey];if(value&&input.type!=='checkbox')input.value=value;}
@@ -3540,11 +4782,23 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
       const label=document.createElement('label');label.style.cssText='display:grid;grid-template-columns:minmax(120px,1fr) minmax(100px,1fr);gap:8px;align-items:center;margin:7px 0';const text=document.createElement('span');text.textContent=form.computeLabel?.(entry)||entry.name;label.append(text);
       const opts=entry.selector?.select?.options;let input=document.createElement(opts?'select':'input');input.dataset.bindingKey=entry.name;input.style.cssText='min-width:0;width:100%;box-sizing:border-box;padding:7px';
       if(opts)for(const o of opts){const op=document.createElement('option');op.value=typeof o==='string'?o:o.value;op.textContent=typeof o==='string'?o:o.label;input.append(op);}
-      if(entry.selector?.boolean){input.type='checkbox';input.checked=!!config[entry.name];}else{input.value=config[entry.name]||({lcd_theme:'anma',inverter_model:'12',inverter_phases:'1'}[entry.name])||'';input.placeholder='sensor… / number… / select…';}
+      if(entry.selector?.boolean){input.type='checkbox';input.checked=!!config[entry.name];}else if(['lcd_background_color','lcd_accent_color'].includes(entry.name)){
+        input.type='color';input.style.minHeight='36px';input.value=/^#[0-9a-f]{6}$/i.test(config[entry.name]||'')?config[entry.name]:entry.name==='lcd_background_color'?'#f4f6f8':'#b34c00';
+      }else{input.value=config[entry.name]||({lcd_theme:'anma',lcd_palette:'dark',inverter_model:'12',inverter_phases:'1'}[entry.name])||'';input.placeholder='sensor… / number… / select…';}
       if(entry.selector?.entity){const list=document.createElement('datalist'),id='deye-entities-'+Math.random().toString(36).slice(2);list.id=id;const domains=[entry.selector.entity.domain].flat();for(const entity of Object.keys(availableStates()).filter(e=>domains.includes(e.split('.')[0]))){const op=document.createElement('option');op.value=entity;list.append(op);}input.setAttribute('list',id);label.append(list);}
-      input.addEventListener('change',()=>{config[entry.name]=input.type==='checkbox'?input.checked:input.value.trim();onchange({...raw,deye:{...config}},false);});label.append(input);parent.append(label);
+      input.addEventListener('change',()=>{
+        config[entry.name]=input.type==='checkbox'?input.checked:input.value.trim();
+        if(entry.name==='lcd_palette'||input.type==='color'){
+          config.lcd_theme='anma';
+          if(input.type==='color')config.lcd_palette='custom';
+          appearanceGroup.querySelector('[data-binding-key="lcd_theme"]').value=config.lcd_theme;
+          appearanceGroup.querySelector('[data-binding-key="lcd_palette"]').value=config.lcd_palette;
+        }
+        onchange({...raw,deye:{...config}},false,appearanceKeys.includes(entry.name));
+      });label.append(input);parent.append(label);
     }}
-    add(form.schema,panel);
+    add(form.schema.filter(entry=>appearanceKeys.includes(entry.name)),appearanceGroup);
+    add(form.schema.filter(entry=>!appearanceKeys.includes(entry.name)),panel);
     const audit=document.createElement('details'),auditTitle=document.createElement('summary'),auditBody=document.createElement('pre');auditTitle.textContent=uk?'Перевірка прив’язок':'Binding audit';auditBody.style.cssText='white-space:pre-wrap;font:12px system-ui';audit.append(auditTitle,auditBody);panel.append(audit);
     function auditBindings(){const states=availableStates(),online=Object.keys(states).length>0,rows=[];const scan=items=>{for(const entry of items){if(entry.schema){scan(entry.schema);continue;}if(!entry.selector?.entity)continue;const id=config[entry.name],domains=[entry.selector.entity.domain].flat();let result=!id?(uk?'не підключено':'unbound'):!domains.includes(id.split('.')[0])?(uk?'неправильний тип':'wrong domain'):online&&!states[id]?(uk?'сутність не знайдена':'entity missing'):online&&['unknown','unavailable'].includes(states[id]?.state)?(uk?'недоступна':'unavailable'):(uk?'прив’язано':'bound');rows.push(`${entry.name}: ${result}${id?' — '+id:''}`);}};scan(form.schema);auditBody.textContent=rows.join('\n');}
     audit.addEventListener('toggle',()=>{if(audit.open)auditBindings()});panel.addEventListener('change',auditBindings);button.addEventListener('click',auditBindings);auditBindings();
@@ -4087,8 +5341,8 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
       }
       for(const [key,title,max] of [['batteryCapacityKwh',tr('Battery capacity (kWh)','Ємність батареї (кВт·год)'),1000000],['reserveSoc',tr('Reserve SOC (%)','Резервний SOC (%)'),100]]){if(key==='batteryCapacityKwh'&&c.cloud.capacitySource==='sensor')continue;const label=n('label',title),input=n('input');input.type='number';input.min='0';input.max=String(max);input.step='any';input.value=c.cloud[key];input.setAttribute('aria-label',title);input.onchange=()=>{if(!input.checkValidity())return input.reportValidity();c.cloud[key]=Number(input.value);commit();};label.append(input);battery.append(label);}
       battery.append(n('small',tr('Runtime estimate uses energy above reserve and current home load, without solar or grid contribution. Inverter losses are not included. Enter battery capacity in kWh, not kW.','Оцінка часу використовує енергію вище резерву та поточне навантаження будинку, без допомоги сонця й мережі. Втрати інвертора не враховано. Ємність вказуйте у кВт·год, не кВт.')));
-      const illustrations=section('Custom equipment images','Власні зображення обладнання');illustrations.append(n('small',tr('Replace the house, solar panels, grid, battery or vehicle with your own transparent PNG/WebP (up to 2 MB). Large images are automatically reduced and fitted inside the original frame without stretching. Restore default returns the original artwork.','Замініть будинок, сонячні панелі, мережу, батарею чи авто власним прозорим PNG/WebP (до 2 МБ). Великі зображення автоматично зменшуються та вписуються в початкові рамки без розтягування. Кнопка «Стандартна піктограма» повертає оригінал.')));
-      for(const [key,title] of [['solar',tr('Solar','Сонце')],['grid',tr('Grid','Мережа')],['house',tr('House / inverter','Будинок / інвертор')],['battery',tr('Battery','Батарея')],['nonBackup',tr('Non-backup','Негарантована група')],['ev',tr('Vehicle','Авто')]]){const label=n('label',title),upload=n('input');upload.type='file';upload.accept='image/png,image/webp';upload.setAttribute('aria-label',title+' · PNG / WebP');upload.onchange=async()=>{try{const f=upload.files[0];if(!f)return;if(f.size>2000000||!['image/png','image/webp'].includes(f.type))throw Error();const url=URL.createObjectURL(f);try{const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=url;});const canvas=document.createElement('canvas'),scale=Math.min(1,512/Math.max(img.width,img.height));canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;let clear=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]<32)clear++;if(clear<pixels.length/4*.01)throw Error();const data=canvas.toDataURL('image/webp',.9);if(data.length>900000)throw Error();c.cloud.icons[key]=data;upload.setCustomValidity('');commit();}finally{URL.revokeObjectURL(url);}}catch(_){upload.setCustomValidity(tr('Use a PNG/WebP under 2 MB with a transparent background.','Оберіть PNG/WebP до 2 МБ із прозорим фоном.'));upload.reportValidity();}};const reset=n('button',tr('Restore default','Стандартна піктограма'));reset.type='button';reset.onclick=()=>{c.cloud.icons[key]='';commit();};label.append(upload,reset);illustrations.append(label);}
+      const illustrations=section('Custom equipment images','Власні зображення обладнання');illustrations.append(n('small',tr('Replace the house, solar panels, grid, battery or vehicle with your own PNG/WebP (up to 2 MB; transparency is optional). Large images are automatically reduced and fitted inside the original frame without stretching. Restore default returns the original artwork.','Замініть будинок, сонячні панелі, мережу, батарею чи авто власним PNG/WebP (до 2 МБ; прозорість необов’язкова). Великі зображення автоматично зменшуються та вписуються в початкові рамки без розтягування. Кнопка «Стандартна піктограма» повертає оригінал.')));
+      for(const [key,title] of [['solar',tr('Solar','Сонце')],['grid',tr('Grid','Мережа')],['house',tr('House / inverter','Будинок / інвертор')],['battery',tr('Battery','Батарея')],['nonBackup',tr('Non-backup','Негарантована група')],['ev',tr('Vehicle','Авто')]]){const label=n('label',title),upload=n('input');upload.type='file';upload.accept='image/png,image/webp';upload.setAttribute('aria-label',title+' · PNG / WebP');upload.onchange=async()=>{try{const f=upload.files[0];if(!f)return;if(f.size>2*1024*1024)throw Error('size');if(!['image/png','image/webp'].includes(f.type)&&!(f.type===''&&/\.(png|webp)$/i.test(f.name)))throw Error('format');const url=URL.createObjectURL(f);try{const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=url;});const canvas=document.createElement('canvas'),scale=Math.min(1,512/Math.max(img.width,img.height));canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);const data=canvas.toDataURL('image/webp',.9);if(data.length>=750000)throw Error('encoded_size');c.cloud.icons[key]=data;upload.setCustomValidity('');commit();}finally{URL.revokeObjectURL(url);}}catch(error){const messages={size:tr('Image exceeds 2 MB.','Зображення перевищує 2 МБ.'),format:tr('Choose a PNG or WebP image.','Оберіть зображення PNG або WebP.'),encoded_size:tr('Image is too complex. Try a smaller resolution.','Зображення надто складне. Спробуйте меншу роздільність.')};upload.setCustomValidity(messages[error?.message]||tr('Could not read or save this image. Try another PNG/WebP file.','Не вдалося прочитати або зберегти зображення. Спробуйте інший файл PNG/WebP.'));upload.reportValidity();}};const reset=n('button',tr('Restore default','Стандартна піктограма'));reset.type='button';reset.onclick=()=>{c.cloud.icons[key]='';commit();};label.append(upload,reset);illustrations.append(label);}
       battery.append(n('small',tr('Empty fields retain the previous battery power sum and first battery SOC. Charging, discharging and standby are detected automatically.','Порожні поля зберігають попередню суму потужності батарей і SOC першої батареї. Заряд, розряд та очікування визначаються автоматично.')));
       const inverter=section('Inverter','Інвертор');field(inverter,tr('Inverter name','Назва інвертора'),c.inverter,'name');powerInput(inverter,tr('Inverter power','Потужність інвертора'),c.inverter);
       for(const [key,en,ua] of [['inverterStatus','Inverter status entity','Сенсор стану інвертора'],['inverterOn','Running values (comma separated)','Значення: працює (через кому)'],['inverterOff','Standby / off values','Значення: очікування / вимкнений'],['inverterFault','Fault values','Значення: помилка']])field(inverter,tr(en,ua),c,key);
@@ -6012,7 +7266,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
 (() => {
   'use strict';
 
-  const CARD_VERSION = '0.9.9';
+  const CARD_VERSION = '0.10.0';
   const EN = {
     'Стан системи':'System status', 'Помилки':'Errors', 'Стан АКБ':'Battery status', 'Електромобіль — потужність':'EV — power', 'Генератор — потужність':'Generator — power', 'Мова картки': 'Card language', 'Сонце': 'Solar', 'Дім': 'Home', 'Самоспоживання': 'Self-consumption', 'АКБ': 'Battery', 'Прогноз на 7 днів': '7-day forecast', 'Середньодобово': 'Daily average', 'Найкращий день': 'Best day', 'Мікроінвертор': 'Microinverter', 'MPPT МАТРИЦЯ': 'MPPT MATRIX', '✓ Оптимально': '✓ Optimal', 'Автоматично (Home Assistant)': 'Automatic (Home Assistant)',
     'Імпортувати макет ANMA / Import ANMA layout (.json)': 'Import ANMA layout (.json)',

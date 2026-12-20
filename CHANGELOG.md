@@ -1,3 +1,12 @@
+## 0.10.0 — Deye LCD 0.6: dimensional icons and personalized palettes
+
+- New dimensional ANMA solar panel, pylon, battery, house and settings gear.
+- Dark, light and custom ANMA palette controls with visual background/accent pickers and contrast-aware foregrounds.
+- Persist appearance in the card layout, including exported YAML; the Classic theme and original entity mappings are retained.
+- Optional SG0*LP1 Solarman profile with expanded settings pages, calendar/clock handling, shared LCD and TOU weekday word handling, prefix-based binding discovery, local Grid editing guard and staged entity writes.
+- Retain 0.9.9 Classic battery icon/focus fixes, 5 kW option, fullscreen, readings/history and existing layouts.
+- Refresh the desktop/phone gallery, settings and appearance documentation. No physical inverter write tests were performed for this release.
+
 ## 0.9.9 — Deye battery icon and focus fixes
 
 - Fix malformed Classic Deye battery lightning icon (#1).

@@ -1,5 +1,34 @@
 # Configuration
 
+## Deye LCD 0.6 appearance
+
+In the Home Assistant card editor open Connections and choose Deye LCD appearance.
+The web studio exposes the same controls under Deye LCD appearance and bindings.
+Choose ANMA and then Dark, Light or Custom. The color wells set the custom background
+and accent. Text colors adapt for contrast. The Classic style uses its own original palette.
+
+The configuration lives in `layout.powerFlow.deye` and is exported with the full layout:
+
+```yaml
+layout:
+  template: power_flow
+  powerFlow:
+    deye:
+      lcd_theme: anma
+      lcd_palette: custom
+      lcd_background_color: "#dce6ef"
+      lcd_accent_color: "#005c8a"
+```
+
+Dark is the default for existing ANMA configurations with no palette value.
+Colors use six-digit hex codes. Invalid values fall back to the default colors.
+
+For SG0*LP1 only, opt in with `solarman_profile: sg0lp1` and the actual
+`solarman_prefix` in the same mapping. Explicit entity IDs win, and missing
+entities are kept unavailable. Review models, integration support and option/limit
+metadata before using controls. This does not install a Modbus integration.
+
+
 ## Cloud Flow groups and EV
 
 Cloud Flow Names and captions uses `layout.powerFlow.cloud.labels`, keyed by

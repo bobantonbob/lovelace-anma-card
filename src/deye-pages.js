@@ -93,7 +93,972 @@
   // Match firmware grouping without changing entity keys or write semantics.
   pages['grid:0']='<div class="deye-grid-unlock">'+c('grid_settings_unlock','Unlock Grid Setting')+'</div>'+s('grid_mode','Grid Mode')+'<div class="deye-grid-frequency"><span>Grid Frequency</span>'+column([radio('grid_frequency','50Hz'),radio('grid_frequency','60Hz')])+s('grid_output_voltage','INV Output Voltage')+'</div><div class="deye-grid-type"><span>Grid Type</span>'+column(['Single Phase','120/240V Split Phase','120/208V 3 Phase'].map(v=>radio('grid_type',v)))+'</div>';
   pages['grid:5']=columns([grid([n('grid_fixed_q','Fixed Q'),n('grid_p_tau','R.T(3Tau)')]),c('grid_qp','Q(P)'),box('',points('grid_pq','P','Q'))],[c('grid_pfp','PF(P)'),box('',grid([n('grid_p_lock_in','Lock-in/Pn'),n('grid_p_lock_out','Lock-out/Pn')])+points('grid_pf','P','PF'))]);
-  root.AnmaDeyePages={pages,fields,menus,esc,batteryExtra,workCt,css:`
+  // SG0*LP1 controls from the owner's existing Solarman profile. Addresses are
+  // audit metadata only: the card always writes through HA entities, never Modbus.
+  const sg0lp1Controls = [
+  {
+    "key": "sg0lp1_number_self_check_time",
+    "name": "Self-check time",
+    "domain": "number",
+    "suffix": "self_check_time",
+    "menu": "basic",
+    "registers": [
+      21
+    ]
+  },
+  {
+    "key": "sg0lp1_datetime_date_time",
+    "name": "Date & Time",
+    "domain": "datetime",
+    "suffix": "date_time",
+    "menu": "basic",
+    "registers": [
+      22,
+      23,
+      24
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_inverter",
+    "name": "Inverter enabled",
+    "domain": "switch",
+    "suffix": "",
+    "menu": "basic",
+    "registers": [
+      43
+    ]
+  },
+  {
+    "key": "sg0lp1_select_battery_control_mode",
+    "name": "Battery Control Mode",
+    "domain": "select",
+    "suffix": "battery_control_mode",
+    "menu": "battery",
+    "registers": [
+      200
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_equalization",
+    "name": "Battery Equalization",
+    "domain": "number",
+    "suffix": "battery_equalization",
+    "menu": "battery",
+    "registers": [
+      201
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_absorption",
+    "name": "Battery Absorption",
+    "domain": "number",
+    "suffix": "battery_absorption",
+    "menu": "battery",
+    "registers": [
+      202
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_float",
+    "name": "Battery Float",
+    "domain": "number",
+    "suffix": "battery_float",
+    "menu": "battery",
+    "registers": [
+      203
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_capacity",
+    "name": "Battery Capacity",
+    "domain": "number",
+    "suffix": "battery_capacity",
+    "menu": "battery",
+    "registers": [
+      204
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_empty",
+    "name": "Battery Empty",
+    "domain": "number",
+    "suffix": "battery_empty",
+    "menu": "battery",
+    "registers": [
+      205
+    ]
+  },
+  {
+    "key": "sg0lp1_number_zero_export_power",
+    "name": "Zero Export power",
+    "domain": "number",
+    "suffix": "zero_export_power",
+    "menu": "work",
+    "registers": [
+      206
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_equalization_cycle",
+    "name": "Battery Equalization Cycle",
+    "domain": "number",
+    "suffix": "battery_equalization_cycle",
+    "menu": "battery",
+    "registers": [
+      207
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_equalization_time",
+    "name": "Battery Equalization Time",
+    "domain": "number",
+    "suffix": "battery_equalization_time",
+    "menu": "battery",
+    "registers": [
+      208
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_temperature_compensation",
+    "name": "Battery Temperature Compensation",
+    "domain": "number",
+    "suffix": "battery_temperature_compensation",
+    "menu": "battery",
+    "registers": [
+      209
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_max_charging_current",
+    "name": "Battery Max Charging Current",
+    "domain": "number",
+    "suffix": "battery_max_charging_current",
+    "menu": "battery",
+    "registers": [
+      210
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_max_discharging_current",
+    "name": "Battery Max Discharging Current",
+    "domain": "number",
+    "suffix": "battery_max_discharging_current",
+    "menu": "battery",
+    "registers": [
+      211
+    ]
+  },
+  {
+    "key": "sg0lp1_select_battery_operation_mode",
+    "name": "Battery Operation Mode",
+    "domain": "select",
+    "suffix": "battery_operation_mode",
+    "menu": "battery",
+    "registers": [
+      213
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_battery_wake_up",
+    "name": "Battery Wake Up",
+    "domain": "switch",
+    "suffix": "battery_wake_up",
+    "menu": "battery",
+    "registers": [
+      214
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_resistance",
+    "name": "Battery Resistance",
+    "domain": "number",
+    "suffix": "battery_resistance",
+    "menu": "battery",
+    "registers": [
+      215
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_charging_efficiency",
+    "name": "Battery Charging efficiency",
+    "domain": "number",
+    "suffix": "battery_charging_efficiency",
+    "menu": "battery",
+    "registers": [
+      216
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_shutdown_soc",
+    "name": "Battery Shutdown SOC",
+    "domain": "number",
+    "suffix": "battery_shutdown_soc",
+    "menu": "battery",
+    "registers": [
+      217
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_restart_soc",
+    "name": "Battery Restart SOC",
+    "domain": "number",
+    "suffix": "battery_restart_soc",
+    "menu": "battery",
+    "registers": [
+      218
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_low_soc",
+    "name": "Battery Low SOC",
+    "domain": "number",
+    "suffix": "battery_low_soc",
+    "menu": "battery",
+    "registers": [
+      219
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_shutdown_voltage",
+    "name": "Battery Shutdown Voltage",
+    "domain": "number",
+    "suffix": "battery_shutdown_voltage",
+    "menu": "battery",
+    "registers": [
+      220
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_restart_voltage",
+    "name": "Battery Restart Voltage",
+    "domain": "number",
+    "suffix": "battery_restart_voltage",
+    "menu": "battery",
+    "registers": [
+      221
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_low_voltage",
+    "name": "Battery Low Voltage",
+    "domain": "number",
+    "suffix": "battery_low_voltage",
+    "menu": "battery",
+    "registers": [
+      222
+    ]
+  },
+  {
+    "key": "sg0lp1_number_generator_operating_time",
+    "name": "Generator Operating Time",
+    "domain": "number",
+    "suffix": "generator_operating_time",
+    "menu": "gen",
+    "registers": [
+      223
+    ]
+  },
+  {
+    "key": "sg0lp1_number_generator_cooling_time",
+    "name": "Generator Cooling Time",
+    "domain": "number",
+    "suffix": "generator_cooling_time",
+    "menu": "gen",
+    "registers": [
+      224
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_generator_charging_start_voltage",
+    "name": "Battery Generator Charging Start Voltage",
+    "domain": "number",
+    "suffix": "battery_generator_charging_start_voltage",
+    "menu": "battery",
+    "registers": [
+      225
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_generator_charging_start",
+    "name": "Battery Generator Charging Start",
+    "domain": "number",
+    "suffix": "battery_generator_charging_start",
+    "menu": "battery",
+    "registers": [
+      226
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_generator_charging_current",
+    "name": "Battery Generator Charging Current",
+    "domain": "number",
+    "suffix": "battery_generator_charging_current",
+    "menu": "battery",
+    "registers": [
+      227
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_grid_charging_start_voltage",
+    "name": "Battery Grid Charging Start Voltage",
+    "domain": "number",
+    "suffix": "battery_grid_charging_start_voltage",
+    "menu": "battery",
+    "registers": [
+      228
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_grid_charging_start",
+    "name": "Battery Grid Charging Start",
+    "domain": "number",
+    "suffix": "battery_grid_charging_start",
+    "menu": "battery",
+    "registers": [
+      229
+    ]
+  },
+  {
+    "key": "sg0lp1_number_battery_grid_charging_current",
+    "name": "Battery Grid Charging Current",
+    "domain": "number",
+    "suffix": "battery_grid_charging_current",
+    "menu": "battery",
+    "registers": [
+      230
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_battery_generator_charging",
+    "name": "Battery Generator Charging",
+    "domain": "switch",
+    "suffix": "battery_generator_charging",
+    "menu": "battery",
+    "registers": [
+      231
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_battery_grid_charging",
+    "name": "Battery Grid Charging",
+    "domain": "switch",
+    "suffix": "battery_grid_charging",
+    "menu": "battery",
+    "registers": [
+      232
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_generator",
+    "name": "Generator",
+    "domain": "switch",
+    "suffix": "generator",
+    "menu": "gen",
+    "registers": [
+      234
+    ]
+  },
+  {
+    "key": "sg0lp1_select_io_mode",
+    "name": "IO Mode",
+    "domain": "select",
+    "suffix": "io_mode",
+    "menu": "gen",
+    "registers": [
+      235
+    ]
+  },
+  {
+    "key": "sg0lp1_number_smartload_off_voltage",
+    "name": "SmartLoad Off Voltage",
+    "domain": "number",
+    "suffix": "smartload_off_voltage",
+    "menu": "gen",
+    "registers": [
+      236
+    ]
+  },
+  {
+    "key": "sg0lp1_number_smartload_off",
+    "name": "SmartLoad Off",
+    "domain": "number",
+    "suffix": "smartload_off",
+    "menu": "gen",
+    "registers": [
+      237
+    ]
+  },
+  {
+    "key": "sg0lp1_number_smartload_on_voltage",
+    "name": "SmartLoad On Voltage",
+    "domain": "number",
+    "suffix": "smartload_on_voltage",
+    "menu": "gen",
+    "registers": [
+      238
+    ]
+  },
+  {
+    "key": "sg0lp1_number_smartload_on",
+    "name": "SmartLoad On",
+    "domain": "number",
+    "suffix": "smartload_on",
+    "menu": "gen",
+    "registers": [
+      239
+    ]
+  },
+  {
+    "key": "sg0lp1_number_generator_min_pv_power",
+    "name": "Generator Min PV Power",
+    "domain": "number",
+    "suffix": "generator_min_pv_power",
+    "menu": "gen",
+    "registers": [
+      241
+    ]
+  },
+  {
+    "key": "sg0lp1_select_charging_signal",
+    "name": "Charging Signal",
+    "domain": "select",
+    "suffix": "charging_signal",
+    "menu": "gen",
+    "registers": [
+      242
+    ]
+  },
+  {
+    "key": "sg0lp1_select_energy_pattern",
+    "name": "Energy Pattern",
+    "domain": "select",
+    "suffix": "energy_pattern",
+    "menu": "work",
+    "registers": [
+      243
+    ]
+  },
+  {
+    "key": "sg0lp1_select_work_mode",
+    "name": "Work Mode",
+    "domain": "select",
+    "suffix": "work_mode",
+    "menu": "work",
+    "registers": [
+      244
+    ]
+  },
+  {
+    "key": "sg0lp1_number_export_surplus_power",
+    "name": "Export Surplus Power",
+    "domain": "number",
+    "suffix": "export_surplus_power",
+    "menu": "work",
+    "registers": [
+      245
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_export_surplus",
+    "name": "Export Surplus",
+    "domain": "switch",
+    "suffix": "export_surplus",
+    "menu": "work",
+    "registers": [
+      247
+    ]
+  },
+  {
+    "key": "sg0lp1_number_pv_power",
+    "name": "PV Power",
+    "domain": "number",
+    "suffix": "pv_power",
+    "menu": "work",
+    "registers": [
+      53
+    ]
+  },
+  {
+    "key": "sg0lp1_select_time_of_use",
+    "name": "Time of Use",
+    "domain": "select",
+    "suffix": "time_of_use",
+    "menu": "work",
+    "registers": [
+      248
+    ]
+  },
+  {
+    "key": "sg0lp1_time_program_1_time",
+    "name": "Program 1 Time",
+    "domain": "time",
+    "suffix": "program_1_time",
+    "menu": "work",
+    "registers": [
+      250
+    ]
+  },
+  {
+    "key": "sg0lp1_time_program_2_time",
+    "name": "Program 2 Time",
+    "domain": "time",
+    "suffix": "program_2_time",
+    "menu": "work",
+    "registers": [
+      251
+    ]
+  },
+  {
+    "key": "sg0lp1_time_program_3_time",
+    "name": "Program 3 Time",
+    "domain": "time",
+    "suffix": "program_3_time",
+    "menu": "work",
+    "registers": [
+      252
+    ]
+  },
+  {
+    "key": "sg0lp1_time_program_4_time",
+    "name": "Program 4 Time",
+    "domain": "time",
+    "suffix": "program_4_time",
+    "menu": "work",
+    "registers": [
+      253
+    ]
+  },
+  {
+    "key": "sg0lp1_time_program_5_time",
+    "name": "Program 5 Time",
+    "domain": "time",
+    "suffix": "program_5_time",
+    "menu": "work",
+    "registers": [
+      254
+    ]
+  },
+  {
+    "key": "sg0lp1_time_program_6_time",
+    "name": "Program 6 Time",
+    "domain": "time",
+    "suffix": "program_6_time",
+    "menu": "work",
+    "registers": [
+      255
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_1_power",
+    "name": "Program 1 Power",
+    "domain": "number",
+    "suffix": "program_1_power",
+    "menu": "work",
+    "registers": [
+      256
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_2_power",
+    "name": "Program 2 Power",
+    "domain": "number",
+    "suffix": "program_2_power",
+    "menu": "work",
+    "registers": [
+      257
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_3_power",
+    "name": "Program 3 Power",
+    "domain": "number",
+    "suffix": "program_3_power",
+    "menu": "work",
+    "registers": [
+      258
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_4_power",
+    "name": "Program 4 Power",
+    "domain": "number",
+    "suffix": "program_4_power",
+    "menu": "work",
+    "registers": [
+      259
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_5_power",
+    "name": "Program 5 Power",
+    "domain": "number",
+    "suffix": "program_5_power",
+    "menu": "work",
+    "registers": [
+      260
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_6_power",
+    "name": "Program 6 Power",
+    "domain": "number",
+    "suffix": "program_6_power",
+    "menu": "work",
+    "registers": [
+      261
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_1_voltage",
+    "name": "Program 1 Voltage",
+    "domain": "number",
+    "suffix": "program_1_voltage",
+    "menu": "work",
+    "registers": [
+      262
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_2_voltage",
+    "name": "Program 2 Voltage",
+    "domain": "number",
+    "suffix": "program_2_voltage",
+    "menu": "work",
+    "registers": [
+      263
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_3_voltage",
+    "name": "Program 3 Voltage",
+    "domain": "number",
+    "suffix": "program_3_voltage",
+    "menu": "work",
+    "registers": [
+      264
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_4_voltage",
+    "name": "Program 4 Voltage",
+    "domain": "number",
+    "suffix": "program_4_voltage",
+    "menu": "work",
+    "registers": [
+      265
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_5_voltage",
+    "name": "Program 5 Voltage",
+    "domain": "number",
+    "suffix": "program_5_voltage",
+    "menu": "work",
+    "registers": [
+      266
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_6_voltage",
+    "name": "Program 6 Voltage",
+    "domain": "number",
+    "suffix": "program_6_voltage",
+    "menu": "work",
+    "registers": [
+      267
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_1_soc",
+    "name": "Program 1 SOC",
+    "domain": "number",
+    "suffix": "program_1_soc",
+    "menu": "work",
+    "registers": [
+      268
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_2_soc",
+    "name": "Program 2 SOC",
+    "domain": "number",
+    "suffix": "program_2_soc",
+    "menu": "work",
+    "registers": [
+      269
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_3_soc",
+    "name": "Program 3 SOC",
+    "domain": "number",
+    "suffix": "program_3_soc",
+    "menu": "work",
+    "registers": [
+      270
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_4_soc",
+    "name": "Program 4 SOC",
+    "domain": "number",
+    "suffix": "program_4_soc",
+    "menu": "work",
+    "registers": [
+      271
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_5_soc",
+    "name": "Program 5 SOC",
+    "domain": "number",
+    "suffix": "program_5_soc",
+    "menu": "work",
+    "registers": [
+      272
+    ]
+  },
+  {
+    "key": "sg0lp1_number_program_6_soc",
+    "name": "Program 6 SOC",
+    "domain": "number",
+    "suffix": "program_6_soc",
+    "menu": "work",
+    "registers": [
+      273
+    ]
+  },
+  {
+    "key": "sg0lp1_select_program_1_charging",
+    "name": "Program 1 Charging",
+    "domain": "select",
+    "suffix": "program_1_charging",
+    "menu": "work",
+    "registers": [
+      274
+    ]
+  },
+  {
+    "key": "sg0lp1_select_program_2_charging",
+    "name": "Program 2 Charging",
+    "domain": "select",
+    "suffix": "program_2_charging",
+    "menu": "work",
+    "registers": [
+      275
+    ]
+  },
+  {
+    "key": "sg0lp1_select_program_3_charging",
+    "name": "Program 3 Charging",
+    "domain": "select",
+    "suffix": "program_3_charging",
+    "menu": "work",
+    "registers": [
+      276
+    ]
+  },
+  {
+    "key": "sg0lp1_select_program_4_charging",
+    "name": "Program 4 Charging",
+    "domain": "select",
+    "suffix": "program_4_charging",
+    "menu": "work",
+    "registers": [
+      277
+    ]
+  },
+  {
+    "key": "sg0lp1_select_program_5_charging",
+    "name": "Program 5 Charging",
+    "domain": "select",
+    "suffix": "program_5_charging",
+    "menu": "work",
+    "registers": [
+      278
+    ]
+  },
+  {
+    "key": "sg0lp1_select_program_6_charging",
+    "name": "Program 6 Charging",
+    "domain": "select",
+    "suffix": "program_6_charging",
+    "menu": "work",
+    "registers": [
+      279
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_microinverter_export_cut_off",
+    "name": "Microinverter Export cut-off",
+    "domain": "switch",
+    "suffix": "microinverter_export_cut_off",
+    "menu": "gen",
+    "registers": [
+      280
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_generator_peak_shaving",
+    "name": "Generator Peak shaving",
+    "domain": "switch",
+    "suffix": "generator_peak_shaving",
+    "menu": "gen",
+    "registers": [
+      280
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_grid_peak_shaving",
+    "name": "Grid Peak shaving",
+    "domain": "switch",
+    "suffix": "grid_peak_shaving",
+    "menu": "grid",
+    "registers": [
+      280
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_generator_on_grid",
+    "name": "Generator On-Grid",
+    "domain": "switch",
+    "suffix": "generator_on_grid",
+    "menu": "gen",
+    "registers": [
+      280
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_off_grid",
+    "name": "Off Grid",
+    "domain": "switch",
+    "suffix": "off_grid",
+    "menu": "grid",
+    "registers": [
+      281
+    ]
+  },
+  {
+    "key": "sg0lp1_select_grid_frequency",
+    "name": "Grid Frequency",
+    "domain": "select",
+    "suffix": "grid_frequency",
+    "menu": "grid",
+    "registers": [
+      285
+    ]
+  },
+  {
+    "key": "sg0lp1_number_grid_voltage_protection_high",
+    "name": "Grid voltage protection - high",
+    "domain": "number",
+    "suffix": "grid_voltage_protection_high",
+    "menu": "grid",
+    "registers": [
+      287
+    ]
+  },
+  {
+    "key": "sg0lp1_number_grid_voltage_protection_low",
+    "name": "Grid voltage protection - low",
+    "domain": "number",
+    "suffix": "grid_voltage_protection_low",
+    "menu": "grid",
+    "registers": [
+      288
+    ]
+  },
+  {
+    "key": "sg0lp1_number_grid_frequency_protection_high",
+    "name": "Grid frequency protection - high",
+    "domain": "number",
+    "suffix": "grid_frequency_protection_high",
+    "menu": "grid",
+    "registers": [
+      289
+    ]
+  },
+  {
+    "key": "sg0lp1_number_grid_frequency_protection_low",
+    "name": "Grid frequency protection - low",
+    "domain": "number",
+    "suffix": "grid_frequency_protection_low",
+    "menu": "grid",
+    "registers": [
+      290
+    ]
+  },
+  {
+    "key": "sg0lp1_switch_generator_grid_side",
+    "name": "Generator Grid side",
+    "domain": "switch",
+    "suffix": "generator_grid_side",
+    "menu": "gen",
+    "registers": [
+      291
+    ]
+  },
+  {
+    "key": "sg0lp1_number_generator_peak_shaving",
+    "name": "Generator Peak shaving",
+    "domain": "number",
+    "suffix": "generator_peak_shaving",
+    "menu": "gen",
+    "registers": [
+      292
+    ]
+  },
+  {
+    "key": "sg0lp1_number_grid_peak_shaving",
+    "name": "Grid Peak shaving",
+    "domain": "number",
+    "suffix": "grid_peak_shaving",
+    "menu": "grid",
+    "registers": [
+      293
+    ]
+  },
+  {
+    "key": "sg0lp1_select_battery_bms_type",
+    "name": "Battery BMS Type",
+    "domain": "select",
+    "suffix": "battery_bms_type",
+    "menu": "battery",
+    "registers": [
+      325
+    ]
+  },
+  {
+    "key": "sg0lp1_select_meter",
+    "name": "Meter",
+    "domain": "select",
+    "suffix": "meter",
+    "menu": "basic",
+    "registers": [
+      326
+    ]
+  },
+  {
+    "key": "sg0lp1_select_ac_coupling",
+    "name": "AC Coupling",
+    "domain": "select",
+    "suffix": "ac_coupling",
+    "menu": "gen",
+    "registers": [
+      326
+    ]
+  }
+];
+  for(const menu of ['battery','work','grid','gen','basic']){
+    const items=sg0lp1Controls.filter(item=>item.menu===menu);
+    for(let offset=0;offset<items.length;offset+=6){
+      const index=menus[menu].length;
+      menus[menu].push('Solarman '+(Math.floor(offset/6)+1));
+      pages[menu+':'+index]='<p class="settings-hint">SG0*LP1 · Solarman</p>'+grid(items.slice(offset,offset+6).map(item=>field(item.key,item.name,item.domain==='time'?'select':item.domain)));
+      for(const item of items.slice(offset,offset+6))fields.find(f=>f[0]===item.key)[1]=item.domain;
+    }
+  }
+  root.AnmaDeyePages={pages,fields,menus,esc,batteryExtra,workCt,sg0lp1Controls,css:`
     :host{container-type:inline-size;max-width:var(--lcd-viewport-width,720px);margin-inline:auto;width:100%}
     .deye-function-limits .lcd-number:not([data-setting="ats"]){flex-direction:column-reverse;align-items:flex-start}.settings-page[data-settings-page="basic:0"]>.deye-inline{grid-template-columns:repeat(3,minmax(0,1fr))!important}
     .deye-gen-layout{display:grid;grid-template-columns:1fr 1fr;gap:16px}.deye-gen-layout .lcd-number{flex-direction:column;align-items:flex-start}.deye-gen-layout .deye-column{justify-content:space-between}.deye-clock .lcd-number{flex-direction:column;align-items:stretch}.deye-clock .lcd-number-value{display:flex;max-inline-size:none!important;inline-size:100%!important}.deye-clock input{min-width:0;width:100%}.deye-clock button{background:#dce8bf;color:#18302c;border:1px solid #eef6dd;min-width:24px;font:inherit}.deye-language-center{display:grid;justify-items:center;gap:18px;padding-top:70px}.deye-language-center .deye-language-setting{display:flex;flex-direction:column;text-align:center;gap:10px}.deye-language-center .deye-live{justify-content:center;gap:6px}.deye-parallel-top{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}.deye-parallel-top>.lcd-number{flex-direction:column;align-items:center}.deye-parallel-bottom{border-top:1px solid #cad9cd;padding-top:10px}.deye-radio input{border-radius:50%}.deye-indent{padding-left:25px}.deye-advanced-spacer{height:24px}
