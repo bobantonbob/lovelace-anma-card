@@ -9,10 +9,22 @@
   const assets={atlas:atlas.startsWith('__')?asset('cloud-flow-atlas.webp'):atlas,sky:sky.startsWith('__')?asset('cloud-flow-sky.webp'):sky,ev:evAsset.startsWith('__')?asset('cloud-flow-ev.webp'):evAsset};
   const iconImage=v=>typeof v==='string'&&v.length<900000&&/^data:image\/(png|webp);base64,/.test(v)?v:'';
   function runtimeHours(soc,power,capacity,reserve){return !Number.isFinite(soc)||soc<0||soc>100||!Number.isFinite(capacity)||capacity<=0||!Number.isFinite(power)||power<10?null:Math.max(0,soc-reserve)/100*capacity/(power/1000);}
+  function airLevel(config,hass){
+    if(!hass || hass.connected===false || hass.connection?.connected===false)return 'unknown';
+    const ids=[config.airEntity,config.airRed,config.airYellow];
+    const states=ids.map(id=>{
+      const entity=/^binary_sensor\.[a-z0-9_]+$/.test(id) && hass.states?.[id];
+      return entity && !entity.attributes?.restored ? entity.state : null;
+    });
+    if(states[1]==='on')return 'red';
+    if(states[2]==='on')return 'yellow';
+    if(states[0]==='on')return 'active';
+    return states.every((state,i)=>state==='off'||(i>0&&!ids[i]))?'off':'unknown';
+  }
   function normalize(raw={}){
     raw=raw&&typeof raw==='object'?raw:{};
     const labelKeys=['solar','grid','inverter','home','battery','nonBackup','ev'];const labels=Object.fromEntries(labelKeys.map(k=>[k,{name:str(raw.labels?.[k]?.name),show:raw.labels?.[k]?.show!==false}]));
-    return {icons:Object.fromEntries(['solar','grid','house','battery','nonBackup','ev'].map(k=>[k,iconImage(raw.icons?.[k])])),capacitySource:raw.capacitySource==='sensor'?'sensor':'manual',capacityEntity:str(raw.capacityEntity),batteryCapacityKwh:clamp(raw.batteryCapacityKwh,0,1000000,0),reserveSoc:clamp(raw.reserveSoc,0,100,20),labels,subtitle:typeof raw.subtitle==='string'?str(raw.subtitle):null,solarPower:str(raw.solarPower),batteryPower:str(raw.batteryPower),batterySoc:str(raw.batterySoc),showNonBackup:raw.showNonBackup!==false,showEv:raw.showEv===true,evGroup:raw.evGroup==='grid'?'grid':'backup',evName:str(raw.evName)||'Tesla · EV',weatherEntity:/^weather\.[\w]+$/.test(raw.weatherEntity)?raw.weatherEntity:'',forecastEntity:/^weather\.[\w]+$/.test(raw.forecastEntity)?raw.forecastEntity:'',forecastType:['auto','hourly','daily','twice_daily'].includes(raw.forecastType)?raw.forecastType:'auto',effects:raw.effects!==false,effectOpacity:clamp(raw.effectOpacity,0,100,35),showForecast:raw.showForecast!==false,solarToday:str(raw.solarToday),solarForecast:str(raw.solarForecast),demoWeather:['sunny','partlycloudy','rainy','snowy','cloudy','clear-night'].includes(raw.demoWeather)?raw.demoWeather:'partlycloudy'};
+    return {showAirAlert:raw.showAirAlert===true,airEntity:str(raw.airEntity),airRed:str(raw.airRed),airYellow:str(raw.airYellow),icons:Object.fromEntries(['solar','grid','house','battery','nonBackup','ev'].map(k=>[k,iconImage(raw.icons?.[k])])),capacitySource:raw.capacitySource==='sensor'?'sensor':'manual',capacityEntity:str(raw.capacityEntity),batteryCapacityKwh:clamp(raw.batteryCapacityKwh,0,1000000,0),reserveSoc:clamp(raw.reserveSoc,0,100,20),labels,subtitle:typeof raw.subtitle==='string'?str(raw.subtitle):null,solarPower:str(raw.solarPower),batteryPower:str(raw.batteryPower),batterySoc:str(raw.batterySoc),showNonBackup:raw.showNonBackup!==false,showEv:raw.showEv===true,evGroup:raw.evGroup==='grid'?'grid':'backup',evName:str(raw.evName)||'Tesla · EV',weatherEntity:/^weather\.[\w]+$/.test(raw.weatherEntity)?raw.weatherEntity:'',forecastEntity:/^weather\.[\w]+$/.test(raw.forecastEntity)?raw.forecastEntity:'',forecastType:['auto','hourly','daily','twice_daily'].includes(raw.forecastType)?raw.forecastType:'auto',effects:raw.effects!==false,effectOpacity:clamp(raw.effectOpacity,0,100,35),showForecast:raw.showForecast!==false,solarToday:str(raw.solarToday),solarForecast:str(raw.solarForecast),demoWeather:['sunny','partlycloudy','rainy','snowy','cloudy','clear-night'].includes(raw.demoWeather)?raw.demoWeather:'partlycloudy'};
   }
   function read(id,states,kind='power'){
     if(!id)return null;
@@ -60,6 +72,10 @@
     .cf-scene[data-theme=day]{--cf-bg:#e9f0f6;--cf-text:#172d40;--cf-muted:#465d70;--cf-border:#b7c9d8;--cf-panel:#f5f8fc}.cf-scene[data-theme=day] .cf-landscape{opacity:.18}.cf-scene[data-theme=day] .cf-number{text-shadow:0 1px 1px #fff}.cf-scene[data-theme=day] .cf-node-label{--cf-label-shadow:#fff9}.cf-scene[data-theme=day] .cf-node-label[data-state=offline],.cf-scene[data-theme=day] .cf-node-label[data-state=unknown]{color:#566573}
     .cf-landscape{position:absolute;inset:0;background-image:var(--cf-sky);background-size:cover;background-position:center top;opacity:.45;pointer-events:none;z-index:-3}.cf-scene::before{content:'';position:absolute;inset:0;z-index:-2;pointer-events:none;background:linear-gradient(180deg,transparent 0%,var(--cf-bg) 90%)}
     .cf-scene[data-custom-background=true]::before{background:linear-gradient(180deg,#0b172122,#0b172166)}.cf-scene.cf-scene>.cf-landscape{position:absolute;z-index:-3}.cf-scene.cf-scene>.cf-atmosphere{position:absolute;z-index:-1}
+    .cf-air{--signal:#cbd5e1;flex:none;box-sizing:border-box;padding:7px 12px;text-align:center;overflow-wrap:anywhere;font:600 14px/1.4 system-ui;color:var(--signal);background:#0b1721ed;border-block:1px solid var(--signal)}
+    .cf-air[data-level=red],.cf-air[data-level=active]{--signal:#fff;background:#a21429}
+    .cf-air[data-level=yellow]{--signal:#261c04;background:#ffcb46}
+    .cf-air[data-level=off]{--signal:#79efae;background:#073428}
     .cf-head{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:18px 20px 10px}.cf-head h2{margin:0;color:#f1873d;font-size:22px}.cf-head .cf-name{color:var(--cf-text);font-size:14px;margin-left:12px}.cf-tools{display:flex;gap:6px}.cf-scene button{font:inherit;cursor:pointer;color:inherit;border:1px solid var(--cf-border);border-radius:10px;background:var(--cf-panel);padding:9px 11px}.cf-scene .cf-connections{color:#f1873d}
     .cf-weather{display:flex;align-items:center;justify-content:flex-end;gap:16px;flex-wrap:wrap;padding:0 20px 12px;min-height:40px;font-size:13px}.cf-weather-main{display:flex;align-items:center;gap:9px}.cf-weather-main b{font-size:24px}.cf-weather-icon{font-size:28px;color:#f6b94b}.cf-weather-forecast{display:flex;gap:14px;list-style:none;margin:0;padding:0}.cf-weather-forecast li{display:grid;grid-template-columns:auto auto;gap:2px 5px}.cf-weather-forecast time{grid-column:1/-1;color:var(--cf-muted);font-size:11px}.cf-weather-note{font-size:12px;color:var(--cf-muted)}
     .cf-viewport{position:relative;width:100%;min-width:0;overflow:hidden}.cf-stage{position:absolute;left:50%;top:0;transform-origin:top center}.cf-svg{display:block;width:100%;height:100%;overflow:visible}.cf-object{position:absolute;transform:translate(-50%,-50%);pointer-events:none;background-image:var(--cf-atlas);background-repeat:no-repeat;filter:drop-shadow(0 8px 8px #0004)}.cf-object[data-state=idle],.cf-object[data-state=offline],.cf-object[data-state=unknown]{filter:grayscale(.8) brightness(.65) drop-shadow(0 6px 7px #0003)}
@@ -95,6 +111,28 @@
     const background=c.background||layout.background;
     if(background?.image){card.dataset.customBackground='true';landscape.style.backgroundImage='url('+JSON.stringify(background.image)+')';landscape.style.backgroundSize=background.fit||'cover';landscape.style.backgroundPosition=background.position||'center';landscape.style.opacity=(background.opacity??25)/100;}
     const head=n('header','cf-head'),brand=n('h2','','Cloud Flow'),name=n('span','cf-name',c.cloud.subtitle??layout.name??'');brand.append(name);const tools=n('div','cf-tools');head.append(brand,tools);card.append(head);
+    const air=c.cloud.showAirAlert?n('div','cf-air'):null;
+    if(air){
+      air.setAttribute('role','status');
+      air.setAttribute('aria-live','polite');
+      card.append(air);
+    }
+    function updateAir(){
+      if(!air)return;
+      const level=airLevel(c.cloud,demo?null:live);
+      const message={
+        red:tr('⚠ Air alert · red','⚠ Повітряна тривога · червоний рівень'),
+        yellow:tr('⚠ Air alert · yellow','⚠ Повітряна тривога · жовтий рівень'),
+        active:tr('⚠ Air alert · level unknown','⚠ Повітряна тривога · рівень невідомий'),
+        off:tr('● Air alert inactive','● Повітряна тривога не активна'),
+        unknown:tr('◌ Air alert · no data','◌ Повітряна тривога · немає даних')
+      }[level];
+      const source=level==='red'?c.cloud.airRed:level==='yellow'?c.cloud.airYellow:c.cloud.airEntity;
+      const name=demo?'':live?.states?.[source]?.attributes?.friendly_name||source;
+      const line=[demo?'DEMO':'',message,name].filter(Boolean).join(' · ');
+      if(air.textContent!==line)air.textContent=line;
+      air.dataset.level=level;
+    }
     const expand=n('button','cf-expand','⛶');expand.type='button';expand.setAttribute('aria-label',tr('Cloud Flow fullscreen','Cloud Flow на весь екран'));expand.onclick=()=>root.AnmaDashboard.expandDashboard(card);tools.append(expand);
     const weatherBox=n('div','cf-weather'),weatherMain=n('div','cf-weather-main'),weatherIcon=n('span','cf-weather-icon'),temperature=n('b'),condition=n('span'),forecastList=n('ol','cf-weather-forecast'),weatherNote=n('span','cf-weather-note');weatherMain.append(weatherIcon,temperature,condition);weatherBox.append(weatherMain,forecastList,weatherNote);card.append(weatherBox);
     const viewport=n('div','cf-viewport'),stage=n('div','cf-stage'),svg=s('svg',{'class':'cf-svg','aria-hidden':'true',preserveAspectRatio:'none'});stage.append(svg);viewport.append(stage);card.append(viewport);
@@ -110,7 +148,7 @@
     function place(){
       const width=viewport.clientWidth;if(!width)return;phone=c.profile==='mobile'||c.profile!=='desktop'&&width<600;card.dataset.phone=String(phone);
       const l=sceneLayout(phone,c.cloud),bounds=card.getBoundingClientRect(),style=getComputedStyle(card);
-      const chrome=head.offsetHeight+weatherBox.offsetHeight+foot.offsetHeight+['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].reduce((v,k)=>v+(parseFloat(style[k])||0),0);
+      const chrome=(air?.offsetHeight||0)+head.offsetHeight+weatherBox.offsetHeight+foot.offsetHeight+['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].reduce((v,k)=>v+(parseFloat(style[k])||0),0);
       const screenBottom=window.visualViewport?window.visualViewport.offsetTop+window.visualViewport.height:window.innerHeight;
       const available=Math.max(120,screenBottom-Math.max(0,bounds.top)-chrome-24);
       const fit=c.fit!==false||card.matches(':fullscreen'),scale=Math.min(width/l.width,fit?available/l.height:Infinity);
@@ -150,7 +188,7 @@
       setLabel('ev',power(data.ev),data.evOffline?tr('No supply','Без живлення'):data.ev===null?tr('No data','Немає даних'):Math.abs(data.ev)<10?tr('Standby','Очікування'):data.ev<0?tr('Export','Віддає енергію'):tr('Charging','Заряд'),data.evOffline?'offline':knownState(data.ev));
       for(const [kind,visible] of [['nonBackup',c.cloud.showNonBackup],['ev',c.cloud.showEv]]){objects[kind].style.display=labels[kind].el.style.display=visible?'':'none';edges[kind].g.style.display=visible?'':'none';}
       for(const [key,e] of Object.entries(edges)){const value=data[key],active=value!==null&&Math.abs(value)>=10&&layout.motion!==false&&(key==='grid'||key==='nonBackup'||key==='ev'&&c.cloud.evGroup==='grid'?data.gridState!=='offline':true);const reverse=key==='grid'?value<0:key==='battery'?value>0:key==='home'||key==='ev'?value<0:false;e.g.dataset.active=e.flow.dataset.active=String(active);e.flow.dataset.reverse=String(reverse);const duration=6-4.5*Math.min(1,Math.abs(value||0)/10000);for(const m of e.dots){m.setAttribute('dur',duration+'s');m.setAttribute('keyPoints',reverse?'1;0':'0;1');m.setAttribute('keyTimes','0;1');m.setAttribute('calcMode','linear');}}
-      updateWeather();
+      updateAir();updateWeather();
     }
     if(change){
       const settings=n('div','cf-settings');settings.hidden=true;
@@ -165,7 +203,7 @@
     }
     let removalObserver;
     card._cloudRefresh=refresh;card._cloudDispose=()=>{dead=true;card._cloudDisposed=true;token=null;subscription?.();subscription=null;resizeObserver?.disconnect();window.removeEventListener('resize',place);window.visualViewport?.removeEventListener('resize',place);card.removeEventListener('fullscreenchange',place);removalObserver?.disconnect();};card._cloudKey=JSON.stringify([layout.powerFlow,layout.theme,layout.name,layout.motion,uk,demo]);
-    refresh();requestAnimationFrame(()=>{if(!card.isConnected)return;subscriptionKey='';refresh();place();resizeObserver=new ResizeObserver(place);resizeObserver.observe(viewport);resizeObserver.observe(weatherBox);window.addEventListener('resize',place);window.visualViewport?.addEventListener('resize',place);card.addEventListener('fullscreenchange',place);removalObserver=new MutationObserver(()=>{if(!card.isConnected)card._cloudDispose();});removalObserver.observe(card.getRootNode(),{childList:true,subtree:true});});
+    refresh();requestAnimationFrame(()=>{if(!card.isConnected)return;subscriptionKey='';refresh();place();resizeObserver=new ResizeObserver(place);resizeObserver.observe(viewport);resizeObserver.observe(weatherBox);if(air)resizeObserver.observe(air);window.addEventListener('resize',place);window.visualViewport?.addEventListener('resize',place);card.addEventListener('fullscreenchange',place);removalObserver=new MutationObserver(()=>{if(!card.isConnected)card._cloudDispose();});removalObserver.observe(card.getRootNode(),{childList:true,subtree:true});});
     return card;
   }
   function update(host,layout,options={}){
@@ -176,5 +214,5 @@
     if(settingsOpen){const panel=card.querySelector('.cf-settings');if(panel)panel.hidden=false;card.querySelector('.cf-connections')?.setAttribute('aria-expanded','true');}
     host.replaceChildren(card);return card;
   }
-  const api={assets,crops,runtimeHours,normalize,calculate,batteryState,read,weather,forecastType,layouts,sceneLayout,render,update};root.AnmaCloudFlow=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  const api={airLevel,assets,crops,runtimeHours,normalize,calculate,batteryState,read,weather,forecastType,layouts,sceneLayout,render,update};root.AnmaCloudFlow=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

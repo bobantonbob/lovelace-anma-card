@@ -511,6 +511,22 @@
       summary.textContent=tr('Cloud Flow · Connections','Cloud Flow · З’єднання');
       const section=(en,ua)=>{const el=n('fieldset');el.append(n('legend',tr(en,ua)));form.append(el);return el;};
       const toggle=(parent,en,ua,obj,key)=>{const label=n('label',tr(en,ua)),input=n('input');input.type='checkbox';input.checked=obj[key];input.onchange=()=>{obj[key]=input.checked;commit();};label.append(input);parent.append(label);};
+      const alarm=section('Ukraine Alarm · air alerts','Ukraine Alarm · повітряні тривоги');
+      toggle(alarm,'Show alert strip','Показувати смужку тривоги',c.cloud,'showAirAlert');
+      alarm.append(n('small',tr('Home Assistant → Developer Tools → States. Select Air and optional levels for the same area. Follow official alerts.','Home Assistant → Інструменти розробника → Стани. Виберіть Air і за бажанням обидва рівні одного регіону. Стежте за офіційними оповіщеннями.')));
+      const sensors=n('datalist');
+      sensors.id='cf-air-'+Math.random().toString(36).slice(2);
+      for(const [id,state] of Object.entries(getStates()||{})){
+        if(!id.startsWith('binary_sensor.'))continue;
+        const option=n('option',state.attributes?.friendly_name||id);
+        option.value=id;sensors.append(option);
+      }
+      alarm.append(sensors);
+      for(const [key,en,ua] of [['airEntity','Air · required','Air · загальний, обов’язково'],['airRed','Air (red)','Air (red) · червоний'],['airYellow','Air (yellow)','Air (yellow) · жовтий']]){
+        field(alarm,tr(en,ua),c.cloud,key);
+        const input=alarm.querySelector('label:last-child input');
+        input.setAttribute('list',sensors.id);input.placeholder='binary_sensor.…';
+      }
       const captions=section('Names and captions','Назви й підписи');
       if(c.cloud.subtitle===null)c.cloud.subtitle=systemName;
       field(captions,tr('System caption beside Cloud Flow','Підпис системи поруч із Cloud Flow'),c.cloud,'subtitle');

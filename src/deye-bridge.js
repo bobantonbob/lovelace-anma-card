@@ -74,11 +74,11 @@
     if(demo)delete adapted.callService;
     return {config,hass:adapted};
   }
-  function refresh(card,layout,options){card._layout=layout;card._options=options;const lcd=card.querySelector(tag),next=data(layout,options);next.config.language_key=layout.id||next.config.grid_power||'default';next.config.initial_language=layout.language==='uk'||options.uk?'uk':'en';const signature=JSON.stringify(next.config);if(lcd.dataset.config!==signature){lcd.setConfig(next.config);lcd.dataset.config=signature;}lcd.hass=next.hass;card._localizer?.apply();}
+  function refresh(card,layout,options){card._layout=layout;card._options=options;const lcd=card.querySelector(tag),next=data(layout,options);next.config.language_key=layout.id||next.config.grid_power||'default';next.config.initial_language=options.uk?'uk':'en';if(['uk','en'].includes(layout.language))next.config.ui_language=layout.language;const signature=JSON.stringify(next.config);if(lcd.dataset.config!==signature){lcd.setConfig(next.config);lcd.dataset.config=signature;}lcd.hass=next.hass;card._localizer?.apply();}
   function render(layout,options={}){
     const card=document.createElement('section');card.className='apf-deye db-widget-box';card.style.cssText='grid-column:1/-1;min-width:0;width:100%';
     const lcd=document.createElement(tag);card.append(lcd);
-    lcd.addEventListener('deye-language-changed',event=>{const current=card._layout||layout;current.powerFlow={...current.powerFlow,deye:{...current.powerFlow?.deye,ui_language:event.detail.language}};card._localizer?.apply();(card._options||options).change?.(false);});
+    lcd.addEventListener('deye-language-changed',event=>{const current=card._layout||layout;if(['uk','en'].includes(current.language))current.language=event.detail.language;current.powerFlow={...current.powerFlow,deye:{...current.powerFlow?.deye,ui_language:event.detail.language}};card._localizer?.apply();(card._options||options).change?.(false);});
     const toolbar=document.createElement('div');toolbar.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px;font:12px system-ui;color:inherit';
     const label=document.createElement('span');label.textContent=options.demo?'DEMO · Deye LCD · тестові дані':'ANMA · Deye LCD';toolbar.append(label);
     if(options.change){const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent=options.uk?'Вигляд і прив’язки Deye LCD':'Deye LCD appearance and bindings';summary.style.cursor='pointer';details.append(summary);details.append(editor(layout.powerFlow||{},options.uk,(next,redraw,appearanceOnly)=>{

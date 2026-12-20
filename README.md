@@ -4,7 +4,23 @@
 
 Design on [ANMA Energy Platform](https://app.anma-electric.com.ua/), connect your Home Assistant entities and export your layout. [Choose one installation method](#installation) and use `custom:anma-card` for every view.
 
-**Latest release: 0.12.1 · Deye LCD 0.6** · [Download](https://github.com/bobantonbob/lovelace-anma-card/releases/latest) · [Configuration](docs/CONFIGURATION.md) · [Changelog](CHANGELOG.md)
+**Latest release: 0.13.0 · Deye LCD 0.6** · [Download](https://github.com/bobantonbob/lovelace-anma-card/releases/latest) · [Configuration](docs/CONFIGURATION.md) · [Changelog](CHANGELOG.md)
+
+## Cloud Flow · Ukraine Alarm · 0.13.0
+
+![Cloud Flow yellow alert with simulated states](docs/images/air-yellow.png)
+
+**Configure it in the card itself.** In Home Assistant, edit the Cloud Flow card → **Cloud Flow · Connections → Ukraine Alarm → Show alert strip**. Select **Air**, **Air (red)** and **Air (yellow)** for one area, then save. Off by default. [Setup and troubleshooting in English and Ukrainian](docs/UKRAINE_ALARM.md).
+
+**Налаштування прямо в картці.** Відкрийте редагування картки → **Cloud Flow · З’єднання → Ukraine Alarm → Показувати смужку тривоги**. Виберіть сенсори одного регіону й збережіть. Приберіть галочку, щоб сховати смужку. Вимкнення не змінює роботу інтеграції.
+
+![Перемикач і поля сенсорів у редакторі](docs/images/air-settings.png)
+
+![Mobile red alert, simulated](docs/images/air-red.png)
+
+These screenshots use simulated signals. Follow official alerts. Знімки демонстраційні. Стежте за офіційними оповіщеннями.
+
+All dashboards support **General → Card language → Automatic / English / Українська**. Мову кожної картки можна вибрати у розділі **Загальні → Мова картки**.
 
 ## Full screen on every dashboard · 0.12.1
 
@@ -62,7 +78,7 @@ Enable the SG0*LP1 profile only for a matching, explicitly configured Solarman i
 
 ## Current dashboard gallery
 
-All images show the 0.12.1 standalone card with synthetic demonstration readings. [Full screenshot gallery](docs/SCREENSHOTS.md)
+Gallery images show the standalone card with synthetic demonstration readings. [Full screenshot gallery](docs/SCREENSHOTS.md)
 
 | View | Purpose |
 | --- | --- |
@@ -124,7 +140,7 @@ For later updates, open **Settings → Updates**. See the [Home Assistant Market
 1. Open [ANMA Dashboards](https://app.anma-electric.com.ua/uk/dashboards/), choose a layout and open **Files & Home Assistant**. Select the ANMA custom card export. Download **anma-card.js** or extract it from the full ZIP. Copy your exported card YAML separately.
 2. Create the folder `/config/www/anma/` in Home Assistant and copy **anma-card.js** into it. If you just created `www` for the first time, restart Home Assistant.
 3. Open **Settings → Dashboards → ⋮ → Resources**. Enable Advanced Mode in your profile if Resources is hidden.
-4. Select **Add resource**, enter `/local/anma/anma-card.js?v=0.12.1` for version 0.12.1 and choose **JavaScript module**. Use the version of the file you downloaded. Reload the browser.
+4. Select **Add resource**, enter `/local/anma/anma-card.js?v=0.13.0` for version 0.13.0 and choose **JavaScript module**. Use the version of the file you downloaded. Reload the browser.
 
 You can also download the [standalone JS](https://github.com/bobantonbob/lovelace-anma-card/releases/latest/download/anma-card.js) or [manual ZIP](https://github.com/bobantonbob/lovelace-anma-card/releases/latest/download/anma_dashboard_manual_install.zip) directly. No GitHub account or repository connection is required.
 

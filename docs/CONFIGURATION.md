@@ -1,3 +1,5 @@
+[Cloud Flow · Ukraine Alarm setup / Налаштування тривог](UKRAINE_ALARM.md)
+
 # Configuration
 
 [Energy Advisor setup and entity names](ADVISOR.md)
