@@ -1147,6 +1147,35 @@
 
   // Used by both the editor and the exported HA bundle: same nodes, edges and coordinates.
   // A bounded presentation viewport; every existing widget remains reachable.
+  // Preserve the same live nodes when fullscreen is denied by an embedded browser.
+  async function expandDashboard(target){
+    if(target.hasAttribute('data-anma-window')){
+      target.hidePopover();
+      target._restoreAnmaWindow();
+      return;
+    }
+    if(target.matches(':fullscreen'))return document.exitFullscreen();
+    try{await target.requestFullscreen();return;}catch{}
+    if(!target.showPopover)return;
+    const saved=target.getAttribute('style');
+    const restore=()=>{
+      if(!target.hasAttribute('data-anma-window'))return;
+      target.removeEventListener('toggle',onToggle);
+      target.removeAttribute('data-anma-window');target.removeAttribute('popover');
+      if(saved==null)target.removeAttribute('style');else target.setAttribute('style',saved);
+      delete target._restoreAnmaWindow;
+    };
+    const onToggle=e=>{if(e.newState==='closed')restore();};
+    target._restoreAnmaWindow=restore;
+    target.setAttribute('data-anma-window','');target.setAttribute('popover','auto');
+    const bg=getComputedStyle(target).backgroundColor;
+    for(const [k,v] of Object.entries({position:'fixed',inset:'0',margin:'0',width:'100vw',height:'100dvh','max-width':'none','max-height':'none','box-sizing':'border-box',overflow:'auto','overscroll-behavior':'contain',border:'0','background-color':bg==='rgba(0, 0, 0, 0)'?'var(--card-background-color,#0c131e)':bg})){
+      target.style.setProperty(k,v,'important');
+    }
+    target.addEventListener('toggle',onToggle);
+    try{target.showPopover();}catch{restore();}
+  }
+
   function prepareFlowViewport(canvas,layout,{uk=false}={}){
     canvas.querySelector('.anma-compact-expand')?.remove();
     canvas.classList.toggle('anma-compact-view',layout.template==='compact');
@@ -1154,7 +1183,7 @@
       const button=document.createElement('button');
       button.type='button';button.className='anma-compact-expand';button.textContent='⛶';
       button.title=uk?'На весь екран':'Full screen';button.setAttribute('aria-label',button.title);
-      button.onclick=()=>canvas.matches(':fullscreen')?document.exitFullscreen():canvas.requestFullscreen();
+      button.onclick=()=>expandDashboard(canvas);
       canvas.prepend(button);
     }
     const mobileStyle=document.createElement('style');mobileStyle.textContent=`
@@ -1203,7 +1232,7 @@
         const title=document.createElement('span');title.textContent=uk?'Повний дашборд':'Full dashboard';toolbar.append(title);
         const expand=document.createElement('button');expand.type='button';expand.textContent='⛶';
         expand.title=uk?'Весь дашборд на повний екран':'Entire dashboard fullscreen';expand.setAttribute('aria-label',expand.title);
-        expand.onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await frame.requestFullscreen();};
+        expand.onclick=()=>expandDashboard(frame);
         toolbar.append(expand);frame.prepend(toolbar);
       }
       const first=[...canvas.children].find(e=>e.classList.contains('db-widget-box'));
@@ -1278,7 +1307,7 @@
     const selected=Number(canvas.dataset.overviewPage)||0;
     const activate=index=>{canvas.dataset.overviewPage=String(index);items.forEach((item,i)=>{item.hidden=i!==index;buttons[i].setAttribute('aria-pressed',String(i===index));});};
     const buttons=items.map((item,i)=>{item.classList.add('anma-overview-panel');const name=item.classList.contains('db-flow-widget')?names[0]:item.classList.contains('db-compact-group')||item.classList.contains('db-compact-metrics')?names[1]:item.className.includes('weather')||item.querySelector('.anma-shared-weather')?names[2]:item.className.includes('chart')?names[3]:item.querySelector('.db-widget-head b')?.textContent||names[i]||String(i+1);const b=node('button','',name);b.type='button';b.onclick=()=>activate(i);nav.append(b);return b;});
-    const full=node('button','anma-overview-expand','⛶');full.type='button';full.setAttribute('aria-label',uk?'Energy flows на весь екран':'Energy flows fullscreen');full.onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await canvas.requestFullscreen();};nav.append(full);
+    const full=node('button','anma-overview-expand','⛶');full.type='button';full.setAttribute('aria-label',uk?'Energy flows на весь екран':'Energy flows fullscreen');full.onclick=()=>expandDashboard(canvas);nav.append(full);
     canvas.prepend(style,nav);activate(Math.min(selected,items.length-1));
   }
 
@@ -1788,6 +1817,7 @@
     flowDetails,
     flowGraph,
     renderFlowScene,
+    expandDashboard,
     prepareFlowViewport,
     roles,
     widgets,

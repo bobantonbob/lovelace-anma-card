@@ -121,7 +121,7 @@
     const card=el('section','energy-station apf db-widget-box');card.setAttribute('aria-label','ANMA Energy Station');
     card.append(el('style','',css));
     const head=el('header','es-head'),brand=el('div'),tools=el('div','apf-tools');const title=el('h2','','Energy Station'),systemName=el('span','es-system-name');title.append(systemName);brand.append(title);head.append(brand,tools);card.append(head);
-    const expand=el('button','', '⛶');expand.type='button';expand.setAttribute('aria-label',tr('Station fullscreen','Станція на весь екран'));expand.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else card.requestFullscreen?.();};tools.append(expand);
+    const expand=el('button','', '⛶');expand.type='button';expand.setAttribute('aria-label',tr('Station fullscreen','Станція на весь екран'));expand.onclick=()=>root.AnmaDashboard.expandDashboard(card);tools.append(expand);
     const stage=el('div','es-stage'),foot=el('div','es-foot');card.append(stage,foot);
     let cfg=normalize(layout.powerFlow?.station),data,live=hass,isDemo=demo,phone=false,nodes=new Map(),edges=[],svg,raf=0,observer,active=true,last=0;
     const svgEl=(tag,attrs={})=>{const e=document.createElementNS(svgNS,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));return e;};

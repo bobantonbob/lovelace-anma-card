@@ -1,5 +1,9 @@
 ## 0.10.0 — Deye LCD 0.6: dimensional icons and personalized palettes
 
+## 0.12.1
+
+Expand within the browser tab when native fullscreen is denied.
+
 ## 0.12.0
 
 Full screen across all seven layouts, including Energy Advisor and Compact metrics. Hover or touch the daily graph to compare home demand, solar output and forecast for the same 15-minute interval. Values are power samples in kW. Missing readings and missing limits now have separate labels. Optional manual references fill missing ratings. Unbound extra phases are hidden when no three-phase profile is selected. Deye LCD remains 0.6.

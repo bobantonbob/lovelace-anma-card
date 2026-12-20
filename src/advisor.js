@@ -332,12 +332,7 @@
     let tab=0;
     const expand=el('button','av-expand','⛶');expand.type='button';
     expand.title=t('На весь екран','Full screen');expand.setAttribute('aria-label',expand.title);
-    expand.onclick=async()=>{
-      try{
-        if(card.matches(':fullscreen'))await document.exitFullscreen();
-        else await card.requestFullscreen();
-      }catch{expand.title=t('Браузер заблокував повний екран','Fullscreen unavailable');}
-    };
+    expand.onclick=()=>root.AnmaDashboard.expandDashboard(card);
     tools.append(expand);
     head.append(el('div','av-brand','ANMA Energy Advisor'),tabs,tools);tools.append(pill);
     card.append(el('style','',css),head,grid);

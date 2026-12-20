@@ -127,7 +127,7 @@ if (typeof window !== 'undefined') {
     const card=el('section','energy-station apf db-widget-box');card.setAttribute('aria-label','ANMA Energy Station');
     card.append(el('style','',css));
     const head=el('header','es-head'),brand=el('div'),tools=el('div','apf-tools');const title=el('h2','','Energy Station'),systemName=el('span','es-system-name');title.append(systemName);brand.append(title);head.append(brand,tools);card.append(head);
-    const expand=el('button','', '⛶');expand.type='button';expand.setAttribute('aria-label',tr('Station fullscreen','Станція на весь екран'));expand.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else card.requestFullscreen?.();};tools.append(expand);
+    const expand=el('button','', '⛶');expand.type='button';expand.setAttribute('aria-label',tr('Station fullscreen','Станція на весь екран'));expand.onclick=()=>root.AnmaDashboard.expandDashboard(card);tools.append(expand);
     const stage=el('div','es-stage'),foot=el('div','es-foot');card.append(stage,foot);
     let cfg=normalize(layout.powerFlow?.station),data,live=hass,isDemo=demo,phone=false,nodes=new Map(),edges=[],svg,raf=0,observer,active=true,last=0;
     const svgEl=(tag,attrs={})=>{const e=document.createElementNS(svgNS,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));return e;};
@@ -456,7 +456,7 @@ if (typeof window !== 'undefined') {
     const background=c.background||layout.background;
     if(background?.image){card.dataset.customBackground='true';landscape.style.backgroundImage='url('+JSON.stringify(background.image)+')';landscape.style.backgroundSize=background.fit||'cover';landscape.style.backgroundPosition=background.position||'center';landscape.style.opacity=(background.opacity??25)/100;}
     const head=n('header','cf-head'),brand=n('h2','','Cloud Flow'),name=n('span','cf-name',c.cloud.subtitle??layout.name??'');brand.append(name);const tools=n('div','cf-tools');head.append(brand,tools);card.append(head);
-    const expand=n('button','cf-expand','⛶');expand.type='button';expand.setAttribute('aria-label',tr('Cloud Flow fullscreen','Cloud Flow на весь екран'));expand.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await card.requestFullscreen();}catch(_){expand.title=tr('Fullscreen unavailable in this browser','Повноекранний режим недоступний у браузері');}};tools.append(expand);
+    const expand=n('button','cf-expand','⛶');expand.type='button';expand.setAttribute('aria-label',tr('Cloud Flow fullscreen','Cloud Flow на весь екран'));expand.onclick=()=>root.AnmaDashboard.expandDashboard(card);tools.append(expand);
     const weatherBox=n('div','cf-weather'),weatherMain=n('div','cf-weather-main'),weatherIcon=n('span','cf-weather-icon'),temperature=n('b'),condition=n('span'),forecastList=n('ol','cf-weather-forecast'),weatherNote=n('span','cf-weather-note');weatherMain.append(weatherIcon,temperature,condition);weatherBox.append(weatherMain,forecastList,weatherNote);card.append(weatherBox);
     const viewport=n('div','cf-viewport'),stage=n('div','cf-stage'),svg=s('svg',{'class':'cf-svg','aria-hidden':'true',preserveAspectRatio:'none'});stage.append(svg);viewport.append(stage);card.append(viewport);
     const objects={},labels={};
@@ -874,12 +874,7 @@ if (typeof window !== 'undefined') {
     let tab=0;
     const expand=el('button','av-expand','⛶');expand.type='button';
     expand.title=t('На весь екран','Full screen');expand.setAttribute('aria-label',expand.title);
-    expand.onclick=async()=>{
-      try{
-        if(card.matches(':fullscreen'))await document.exitFullscreen();
-        else await card.requestFullscreen();
-      }catch{expand.title=t('Браузер заблокував повний екран','Fullscreen unavailable');}
-    };
+    expand.onclick=()=>root.AnmaDashboard.expandDashboard(card);
     tools.append(expand);
     head.append(el('div','av-brand','ANMA Energy Advisor'),tabs,tools);tools.append(pill);
     card.append(el('style','',css),head,grid);
@@ -7081,6 +7076,35 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
 
   // Used by both the editor and the exported HA bundle: same nodes, edges and coordinates.
   // A bounded presentation viewport; every existing widget remains reachable.
+  // Preserve the same live nodes when fullscreen is denied by an embedded browser.
+  async function expandDashboard(target){
+    if(target.hasAttribute('data-anma-window')){
+      target.hidePopover();
+      target._restoreAnmaWindow();
+      return;
+    }
+    if(target.matches(':fullscreen'))return document.exitFullscreen();
+    try{await target.requestFullscreen();return;}catch{}
+    if(!target.showPopover)return;
+    const saved=target.getAttribute('style');
+    const restore=()=>{
+      if(!target.hasAttribute('data-anma-window'))return;
+      target.removeEventListener('toggle',onToggle);
+      target.removeAttribute('data-anma-window');target.removeAttribute('popover');
+      if(saved==null)target.removeAttribute('style');else target.setAttribute('style',saved);
+      delete target._restoreAnmaWindow;
+    };
+    const onToggle=e=>{if(e.newState==='closed')restore();};
+    target._restoreAnmaWindow=restore;
+    target.setAttribute('data-anma-window','');target.setAttribute('popover','auto');
+    const bg=getComputedStyle(target).backgroundColor;
+    for(const [k,v] of Object.entries({position:'fixed',inset:'0',margin:'0',width:'100vw',height:'100dvh','max-width':'none','max-height':'none','box-sizing':'border-box',overflow:'auto','overscroll-behavior':'contain',border:'0','background-color':bg==='rgba(0, 0, 0, 0)'?'var(--card-background-color,#0c131e)':bg})){
+      target.style.setProperty(k,v,'important');
+    }
+    target.addEventListener('toggle',onToggle);
+    try{target.showPopover();}catch{restore();}
+  }
+
   function prepareFlowViewport(canvas,layout,{uk=false}={}){
     canvas.querySelector('.anma-compact-expand')?.remove();
     canvas.classList.toggle('anma-compact-view',layout.template==='compact');
@@ -7088,7 +7112,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
       const button=document.createElement('button');
       button.type='button';button.className='anma-compact-expand';button.textContent='⛶';
       button.title=uk?'На весь екран':'Full screen';button.setAttribute('aria-label',button.title);
-      button.onclick=()=>canvas.matches(':fullscreen')?document.exitFullscreen():canvas.requestFullscreen();
+      button.onclick=()=>expandDashboard(canvas);
       canvas.prepend(button);
     }
     const mobileStyle=document.createElement('style');mobileStyle.textContent=`
@@ -7137,7 +7161,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
         const title=document.createElement('span');title.textContent=uk?'Повний дашборд':'Full dashboard';toolbar.append(title);
         const expand=document.createElement('button');expand.type='button';expand.textContent='⛶';
         expand.title=uk?'Весь дашборд на повний екран':'Entire dashboard fullscreen';expand.setAttribute('aria-label',expand.title);
-        expand.onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await frame.requestFullscreen();};
+        expand.onclick=()=>expandDashboard(frame);
         toolbar.append(expand);frame.prepend(toolbar);
       }
       const first=[...canvas.children].find(e=>e.classList.contains('db-widget-box'));
@@ -7212,7 +7236,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
     const selected=Number(canvas.dataset.overviewPage)||0;
     const activate=index=>{canvas.dataset.overviewPage=String(index);items.forEach((item,i)=>{item.hidden=i!==index;buttons[i].setAttribute('aria-pressed',String(i===index));});};
     const buttons=items.map((item,i)=>{item.classList.add('anma-overview-panel');const name=item.classList.contains('db-flow-widget')?names[0]:item.classList.contains('db-compact-group')||item.classList.contains('db-compact-metrics')?names[1]:item.className.includes('weather')||item.querySelector('.anma-shared-weather')?names[2]:item.className.includes('chart')?names[3]:item.querySelector('.db-widget-head b')?.textContent||names[i]||String(i+1);const b=node('button','',name);b.type='button';b.onclick=()=>activate(i);nav.append(b);return b;});
-    const full=node('button','anma-overview-expand','⛶');full.type='button';full.setAttribute('aria-label',uk?'Energy flows на весь екран':'Energy flows fullscreen');full.onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await canvas.requestFullscreen();};nav.append(full);
+    const full=node('button','anma-overview-expand','⛶');full.type='button';full.setAttribute('aria-label',uk?'Energy flows на весь екран':'Energy flows fullscreen');full.onclick=()=>expandDashboard(canvas);nav.append(full);
     canvas.prepend(style,nav);activate(Math.min(selected,items.length-1));
   }
 
@@ -7722,6 +7746,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
     flowDetails,
     flowGraph,
     renderFlowScene,
+    expandDashboard,
     prepareFlowViewport,
     roles,
     widgets,
@@ -7780,7 +7805,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
 (() => {
   'use strict';
 
-  const CARD_VERSION = '0.12.0';
+  const CARD_VERSION = '0.12.1';
   const EN = {
     'Стан системи':'System status', 'Помилки':'Errors', 'Стан АКБ':'Battery status', 'Електромобіль — потужність':'EV — power', 'Генератор — потужність':'Generator — power', 'Мова картки': 'Card language', 'Сонце': 'Solar', 'Дім': 'Home', 'Самоспоживання': 'Self-consumption', 'АКБ': 'Battery', 'Прогноз на 7 днів': '7-day forecast', 'Середньодобово': 'Daily average', 'Найкращий день': 'Best day', 'Мікроінвертор': 'Microinverter', 'MPPT МАТРИЦЯ': 'MPPT MATRIX', '✓ Оптимально': '✓ Optimal', 'Автоматично (Home Assistant)': 'Automatic (Home Assistant)',
     'Імпортувати макет ANMA / Import ANMA layout (.json)': 'Import ANMA layout (.json)',
