@@ -11,9 +11,20 @@
     pl:'Słońce|Akumulator|Dom|Sieć|Teraz|Zasilanie awaryjne|Słońce pokrywa zużycie|Ładowanie|Rozładowanie|Pobór|Oddawanie|Dzisiaj|Bez sieci|Dodaj wskaźnik|Historia|Sieć dostępna|Rezerwa|Ustawienia wskaźników|Brak danych|Szczyt|Wykres|Pasek|Pierścień|Pojemność|Do rezerwy|Do pełna|Prognoza|Obciążenie'
   };
   const labels = lang => (words[lang] || words.en).split('|');
+  const metricName=(w,lang)=>{
+    const role=w.replace(/_\d+$/,''), n=w.slice(role.length+1);
+    const extra={
+      uk:['Генератор','Зарядка EV','Датчик'],en:['Generator','EV charger','Sensor'],
+      ru:['Генератор','Зарядка EV','Датчик'],de:['Generator','Ladestation','Sensor'],
+      es:['Generador','Cargador EV','Sensor'],it:['Generatore','Ricarica EV','Sensore'],
+      fr:['Générateur','Borne VE','Capteur'],pl:['Generator','Ładowarka EV','Czujnik']
+    };
+    const name=[...labels(lang).slice(0,4),...(extra[lang]||extra.en)][['solar','battery','load','grid','generator','ev','metric'].indexOf(role)];
+    return (name||role)+(n?' #'+n:'');
+  };
   const css = `
   .ac-live{container-type:inline-size;container-name:metrics;min-width:0}
-  .ac-live .db-compact-group-grid{grid-template-columns:repeat(var(--ac-cols),minmax(0,1fr))!important}
+  .ac-live .db-compact-group-grid{grid-template-columns:repeat(min(var(--ac-cols),var(--ac-limit,7)),minmax(0,1fr))!important;grid-auto-rows:1fr;align-items:stretch}
   .ac-live .db-compact-group-head{flex-wrap:wrap;gap:8px}
   .ac-live .db-compact-group-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
   .ac-live .ac-tile .db-widget-head b{color:var(--tone)!important}
@@ -28,10 +39,12 @@
   .ac-status{border-left:3px solid var(--signal);padding:6px 12px;flex:1 1 170px;overflow-wrap:anywhere}
   .ac-status strong,.ac-status small,.ac-read small{display:block;line-height:1.45}
   .ac-status small,.ac-read small{opacity:.8;font-size:13px}
-  .ac-live .db-compact-card.ac-tile{min-width:0;min-height:0;height:auto;display:flex;flex-direction:column;gap:8px;padding:clamp(10px,2cqw,20px);overflow-wrap:anywhere}
+  .ac-live .db-compact-card.ac-tile{min-width:0;min-height:0;align-self:stretch!important;height:auto!important;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:clamp(10px,2cqw,20px);overflow-wrap:anywhere}
   .ac-tile>.db-metric-value,.ac-tile>.db-meter,.ac-tile>p{display:none!important}
   .ac-tile .db-widget-head b{color:var(--tone);font-size:clamp(13px,2cqw,17px)}
-  .ac-read{width:100%;margin-top:auto}
+  .ac-read{width:100%;margin-top:0}
+  .ac-live .ac-read summary small{display:block;min-height:1.4em}
+  .ac-live .ac-empty{height:42px;margin:8px 0;background:linear-gradient(#8997aa40,#8997aa40) center/100% 1px no-repeat}
   .ac-read summary{list-style:none;cursor:pointer}
   .ac-read b{font-size:clamp(20px,4cqw,34px);letter-spacing:-.04em}
   .ac-read svg{display:block;width:100%;height:42px;color:var(--tone);margin:8px 0}
@@ -39,7 +52,11 @@
   .ac-options{padding:8px 0;font-size:14px}
   .ac-options label{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
   .ac-options :is(input,select){min-width:0;width:160px;max-width:100%}
-  @container metrics (max-width:890px){.ac-live .db-compact-group-grid{grid-template-columns:repeat(min(2,var(--ac-cols)),minmax(0,1fr))!important}}
+  @container metrics (max-width:1390px){.ac-live .db-compact-group-grid{--ac-limit:6}}
+  @container metrics (max-width:1190px){.ac-live .db-compact-group-grid{--ac-limit:5}}
+  @container metrics (max-width:990px){.ac-live .db-compact-group-grid{--ac-limit:4}}
+  @container metrics (max-width:790px){.ac-live .db-compact-group-grid{--ac-limit:3}}
+  @container metrics (max-width:590px){.ac-live .db-compact-group-grid{grid-template-columns:repeat(min(2,var(--ac-cols)),minmax(0,1fr))!important}}
   @container metrics (max-width:215px){.ac-live .db-compact-group-grid{grid-template-columns:1fr!important}}
   `;
   function node(parent,tag,txt='',cls=''){
@@ -154,7 +171,7 @@
       const add=group.querySelector('.db-compact-group-actions button');
       if(add)add.textContent=add.title='+ '+t[13];
     }
-    group.style.setProperty('--ac-cols',String(Number(c.gridColumns)||4));
+    group.style.setProperty('--ac-cols',String(Math.min(tiles.length||1,Number(c.gridColumns)||4)));
     head.style.setProperty('--signal',offline?'#ffa744':'#36cd93');
     head.replaceChildren();
     const title=offline?t[5]:load>0&&solar>=load&&gp!=null&&gp<=0&&bp!=null&&bp<=0?t[6]:t[4];
@@ -173,13 +190,15 @@
     function paint(){
       tiles.forEach(({el,role,cfg,id,w})=>{
         const i=Object.keys(keys).indexOf(role);
-        const state=demo&&i>=0&&i<4?{v:values[i],unit:i===1?'%':'kW'}:sample(hass?.states?.[id]);
+        const state=demo ? (role==='metric'?{v:22.5,unit:'°C'}:
+          {v:i===4?0:i===5?(offline?0:1.2):values[i],unit:i===1?'%':'kW'}) : sample(hass?.states?.[id]);
         if(state&&state.unit==='kW'&&w===role&&id===b[keys[role]])state.v=power(role,state.v);
         const v=state?.v,unit=state?.unit||'';
         const tone=l.flowColors?.[role]||cfg.accent||'#38bdf8';
         el.classList.add('ac-tile');
         el.style.setProperty('--tone',tone);
-        if(!cfg.title&&i>=0&&i<4)el.querySelector('.db-widget-head b').textContent=t[i];
+        const suffix=w.slice(role.length+1);
+        if(!cfg.title||cfg.title===role+(suffix?' #'+suffix:''))el.querySelector('.db-widget-head b').textContent=metricName(w,lang);
         const box=el.querySelector('.ac-read')||node(el,'details','','ac-read');
         box.onclick=e=>e.stopPropagation();
         const desc=[];
@@ -210,7 +229,7 @@
         const summary=node(box,'summary');
         node(summary,'b',state?fmt(v):'—');
         summary.append(' '+unit);
-        node(summary,'small',desc.join(' · ')||(state?'':t[18]));
+        node(summary,'small',!state?t[18]:desc.join(' · '));
         const max=unit==='%'?100:unit==='kW'?l.ratedPower/1000:0;
         if(state&&max>0&&['ring','bar'].includes(c.plot)){
           const ratio=Math.min(100,Math.abs(v)*100/max);
@@ -218,7 +237,8 @@
           indicator.style.cssText=c.plot==='ring'?
             'width:42px;height:42px;border-radius:50%;mask:radial-gradient(transparent 48%,black 50%);background:conic-gradient(var(--tone) '+ratio+'%,#8997aa33 0)':
             'height:6px;margin:16px 0;border-radius:8px;background:linear-gradient(90deg,var(--tone) '+ratio+'%,#8997aa33 0)';
-        }else graph(summary,points);
+        }else if(points.length>1)graph(summary,points);
+        else node(summary,'div','','ac-empty');
         if(points.length>1)node(summary,'small',period+' min · '+t[19]+' '+fmt(series.reduce((a,b)=>Math.abs(a)>Math.abs(b)?a:b))+' '+unit);
         node(box,'small',id||'—');
       });
@@ -226,5 +246,5 @@
     data.refresh=paint;
     paint();
   }
-  window.AnmaCompact={render,settings,labels};
+  window.AnmaCompact={render,settings,labels,metricName};
 })();

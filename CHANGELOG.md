@@ -1,3 +1,7 @@
+## 0.14.1
+
+Compact Metrics now keeps tiles aligned across desktop, tablet and phone layouts, including when a sensor is unavailable. Generator, EV charger, custom sensor and duplicate tiles have localized default names. Custom titles and existing entity bindings are preserved. Sample readings are limited to demo mode.
+
 ## 0.14.0
 
 Cloud Flow replaces the optional full-width alert strip with a status icon above the house. Tap it to see the area and status. Existing sensor assignments are retained.

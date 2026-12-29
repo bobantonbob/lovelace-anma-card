@@ -185,7 +185,9 @@
     return box;
   }
   function render(layout,{uk=false,demo=false,hass=null,change=null}={}){
-    const day=layout.template==='smart_day',lang=change?document.documentElement.lang.split('-')[0]:uk?'uk':'en';
+    const day=layout.template==='smart_day';
+    const lang=change && !['uk','en'].includes(layout.language)
+      ? document.documentElement.lang.split('-')[0] : uk?'uk':'en';
     const t=labels(lang),fmt=v=>v.toLocaleString(lang,{maximumFractionDigits:2});
     const card=document.createElement('div');card.className='an-ins'+(day?' day':'');
     el(card,'style',css);
