@@ -15,3 +15,8 @@ layout:
       end: 7
       # hourly_kw must contain 24 numeric values from local midnight.
       surplus: sensor.surplus
+      appliances:
+        - name: Office
+          entity: sensor.office_power
+        - name: Heat pump
+          entity: sensor.heat_pump_power

@@ -2,9 +2,13 @@
 
 ANMA is a custom Lovelace card for Home Assistant. Track solar PV generation, battery charge, grid imports and home consumption on a phone, tablet or wall display. Use your existing sensors to recreate a Deye inverter LCD, follow animated power flows or estimate battery runtime.
 
-## What's new in v0.14.1
+## What's new in v0.15.0
 
-Compact Metrics now keeps tiles aligned across desktop, tablet and phone layouts, including when a sensor is unavailable. Generator, EV charger, custom sensor and duplicate tiles have localized default names. Custom titles and existing entity bindings are preserved. Sample readings are limited to demo mode.
+Energy Map and Smart Day now support additional appliance sensors. Open **Connections**, choose **Add appliance**, and enter a name and a power entity in W or kW. Existing bindings are preserved.
+
+- Energy Map shows separate flows and consumption shares, updates the unmetered remainder and avoids counting duplicate appliance entities twice.
+- Smart Day shows live power readings alongside the existing tariff and solar recommendations. Adding a meter does not schedule or control the appliance.
+- Tested YAML round trips with 24 additional meters.
 
 ## Dashboard highlights
 
@@ -28,7 +32,7 @@ Update the card before importing either new template. Keep your existing sensor 
 | Time-of-use prices and solar surplus | [ANMA Smart Day](#anma-smart-day) |
 | An existing combined layout | [Full System Analytics](#full-system-analytics) |
 
-[Install the card](#installation) · [Download v0.14.1](https://github.com/bobantonbob/lovelace-anma-card/releases/tag/v0.14.1) · [Configuration](docs/CONFIGURATION.md) · [Changelog](CHANGELOG.md)
+[Install the card](#installation) · [Download v0.15.0](https://github.com/bobantonbob/lovelace-anma-card/releases/tag/v0.15.0) · [Configuration](docs/CONFIGURATION.md) · [Changelog](CHANGELOG.md)
 
 Build a layout on the [ANMA Energy Platform](https://app.anma-electric.com.ua/) or use an example from this repository. Each layout uses `custom:anma-card`. In the card editor, open **General → Card language** to follow Home Assistant or select English or Ukrainian. Use **⛶** to expand a dashboard and **Esc** to return. If native fullscreen is blocked, supported browsers expand the card within the tab.
 
@@ -227,7 +231,7 @@ For later updates, open **Settings → Updates**. See the [Home Assistant Market
 1. Open [ANMA Dashboards](https://app.anma-electric.com.ua/uk/dashboards/), choose a layout and open **Files & Home Assistant**. Select the ANMA custom card export. Download **anma-card.js** or extract it from the full ZIP. Copy your exported card YAML separately.
 2. Create the folder `/config/www/anma/` in Home Assistant and copy **anma-card.js** into it. If you just created `www` for the first time, restart Home Assistant.
 3. Open **Settings → Dashboards → ⋮ → Resources**. Enable Advanced Mode in your profile if Resources is hidden.
-4. Select **Add resource**, enter `/local/anma/anma-card.js?v=0.14.1` for version 0.14.1 and choose **JavaScript module**. Use the version of the file you downloaded. Reload the browser.
+4. Select **Add resource**, enter `/local/anma/anma-card.js?v=0.15.0` for version 0.15.0 and choose **JavaScript module**. Use the version of the file you downloaded. Reload the browser.
 
 You can also download the [standalone JS](https://github.com/bobantonbob/lovelace-anma-card/releases/latest/download/anma-card.js) or [manual ZIP](https://github.com/bobantonbob/lovelace-anma-card/releases/latest/download/anma_dashboard_manual_install.zip) directly. No GitHub account or repository connection is required.
 

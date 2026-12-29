@@ -472,7 +472,7 @@
   }
   function editor(raw,uk,onchange,{getStates=()=>null,legacyBackground=null,template=null,demoPreview=false,showEntityImport=true,systemName=''}={}){
     if((!template||template==='power_flow')&&root.customElements?.get('anma-deye-lcd'))return Deye.editor(raw,uk,onchange,{getStates});
-    if(isInsight(template))return Insights.editor(template,raw?.insights,uk?'uk':'en',insights=>onchange({...normalize(raw),insights},false));
+    if(isInsight(template))return Insights.editor(template,raw?.insights,uk?'uk':'en',insights=>onchange({...normalize(raw),insights},false),getStates);
     if(template==='advisor')return Advisor.editor(raw?.advisor,uk,advisor=>onchange({...normalize(raw),advisor},false),getStates);
     if(template==='energy_station')return Station.editor(raw?.station,uk,(station,redraw)=>onchange({...normalize(raw),station},redraw),{getStates});
     const c=normalize(raw),n=(tag,txt)=>{const e=document.createElement(tag);if(txt)e.textContent=txt;return e;},tr=(en,ua)=>uk?ua:en;

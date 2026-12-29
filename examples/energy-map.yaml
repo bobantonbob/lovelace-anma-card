@@ -14,3 +14,8 @@ layout:
       ev: sensor.ev
       heater: sensor.heater
       kitchen: sensor.kitchen
+      appliances:
+        - name: Office
+          entity: sensor.office_power
+        - name: Heat pump
+          entity: sensor.heat_pump_power

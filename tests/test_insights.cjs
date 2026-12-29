@@ -32,3 +32,21 @@ test('Smart Day handles overnight tariffs and requires a complete forecast',()=>
   hourly_kw.pop();
   assert.equal(I.plan(c,hass,false).best,null);
 });
+
+test('Both insights preserve 24 additional power meters through YAML',()=>{
+  const appliances=Array.from({length:24},(_,i)=>({name:'Device '+i,entity:'sensor.device_'+i}));
+  for(const template of ['energy_map','smart_day']){
+    const layout=M.applyTemplate(M.empty(),template);
+    layout.powerFlow.insights={load:'sensor.home',washer:'sensor.wash',appliances};
+    const c=JSON.parse(M.exportHomeAssistantYaml(layout).split('layout: ')[1]).powerFlow.insights;
+    assert.deepEqual(c.appliances,appliances);
+    assert.equal(c.washer,'sensor.wash');
+    const watts=state=>({state,attributes:{unit_of_measurement:'W'}});
+    const states={'sensor.home':watts(3000),...Object.fromEntries(appliances.map(a=>[a.entity,watts(100)]))};
+    c.appliances.push(appliances[0],{entity:'sensor.missing'});
+    const result=I.mapData(layout,c,{states},false);
+    assert.equal(result.duplicate,true);
+    assert.equal(result.values.at(-2),null);
+    assert.ok(Math.abs(result.values.at(-1)-.6)<1e-8);
+  }
+});

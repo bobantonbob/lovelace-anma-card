@@ -18,12 +18,23 @@
   function normalize(raw){
     const out={};
     for(const k of [...roles,'surplus','currency','evName','heaterName','kitchenName','washerName'])out[k]=clean(raw?.[k]);
+    out.washer=clean(raw?.washer);
+    out.appliances=Array.isArray(raw?.appliances)?raw.appliances.map(item=>({
+      name:clean(item?.name),entity:clean(item?.entity)
+    })):[];
     for(const k of ['night','day'])out[k]=number(raw?.[k])??'';
     for(const k of ['start','end']){
       const h=number(raw?.[k]);
       out[k]=Number.isInteger(h)&&h>=0&&h<24?h:k==='start'?23:7;
     }
     return out;
+  }
+  function reading(hass,id){
+    const state=hass?.states?.[id],v=number(state?.state),unit=state?.attributes?.unit_of_measurement;
+    return v===null||!['W','kW'].includes(unit)?null:Math.max(0,v/(unit==='W'?1000:1));
+  }
+  function displayName(item,hass){
+    return item.name||hass?.states?.[item.entity]?.attributes?.friendly_name||item.entity||'—';
   }
   function mapData(layout,c,hass,demo){
     const values=roles.map((k,i)=>{
@@ -33,9 +44,25 @@
       if(v===null||!['kW','W'].includes(unit))return null;
       return Math.max(0,v*(layout.flowInverted?.[k]?-1:1)/(unit==='W'?1000:1));
     });
+    const seen=new Set();
+    let duplicate=false;
+    function unique(id,value){
+      if(!id)return value;
+      if(seen.has(id)){duplicate=true;return null}
+      seen.add(id);return value;
+    }
+    for(let i=4;i<roles.length;i++){
+      const k=roles[i];
+      values[i]=unique(c[k]||layout.bindings?.[k+'_power'],values[i]);
+    }
+    for(const item of c.appliances||[]){
+      values.push(unique(item.entity,demo&&item.entity?.length?0.1:reading(hass,item.entity)));
+    }
+    if(demo)values[0]=values[1]=values.slice(4).reduce((a,b)=>a+(b||0),0)+.6;
+    if(demo)values[1]-=values[2];
     const total=values[0],used=values.slice(4).reduce((a,b)=>a+(b||0),0);
     values.push(total===null?null:Math.max(0,total-used));
-    return {values,over:total!==null&&used>total+.001};
+    return {values,duplicate,over:total!==null&&used>total+.001};
   }
   function plan(c,hass,demo){
     const hours=Array.from({length:24},(_,h)=>h);
@@ -85,28 +112,36 @@
     const r=el(p,'div','',cls);el(r,'strong',a);el(r,'span',b);return r;
   }
   function mapView(layout,c,hass,demo,t,fmt,left,right){
-    const {values:v,over}=mapData(layout,c,hass,demo),total=v[0];
+    const {values:v,over,duplicate}=mapData(layout,c,hass,demo),total=v[0];
     const colors=['#fff','#ffc464','#7abaff','#b69bff','#5fe5bf','#ba9cff','#ffc464','#7abaff'];
     const names=[t[1],t[2],t[3],t[4],c.evName||t[5],c.heaterName||t[6],c.kitchenName||t[7],t[8]];
+    const outputs=Array.from({length:v.length-4},(_,i)=>4+i);
+    for(const item of c.appliances){
+      names.splice(names.length-1,0,displayName(item,hass));
+      colors.splice(colors.length-1,0,'hsl('+((colors.length*137)%360)+' 72% 65%)');
+    }
     const kw=n=>n==null?'—':fmt(n)+' kW';
     const balanced=total>0&&v.slice(1,4).every(x=>x!=null)&&Math.abs(v[1]+v[2]+v[3]-total)<.01;
     const heading=row(left,kw(total),balanced?t[28]+' '+Math.round(100*v[1]/total)+'%':'');
     heading.firstChild.className='iv';
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    svg.setAttribute('viewBox','0 0 600 310');left.append(svg);
+    const height=Math.max(310,outputs.filter(i=>v[i]>0).length*75+64);
+    svg.setAttribute('viewBox','0 0 600 '+height);
+    svg.style.maxHeight='none';
+    left.append(svg);
     function shape(tag,attrs,label=''){
       const e=document.createElementNS(svg.namespaceURI,tag);
       for(const [k,val] of Object.entries(attrs))e.setAttribute(k,val);
       e.textContent=label;svg.append(e);
     }
-    for(const side of [[1,2,3],[4,5,6,7]]){
+    for(const side of [[1,2,3],outputs]){
       const input=side[0]===1, x=input?146:454,dir=input?-1:1;
       if(input&&!balanced)continue;
       const active=side.filter(i=>v[i]>0);
       const sum=active.reduce((a,i)=>a+v[i],0);
-      let mid=155-68;
+      let mid=height/2-68;
       active.forEach((i,j)=>{
-        const y=155+(j-(active.length-1)/2)*75,w=136*v[i]/sum;
+        const y=height/2+(j-(active.length-1)/2)*75,w=136*v[i]/sum;
         const cy=mid+w/2;mid+=w;
         shape('path',{d:'M'+x+' '+y+' C'+(input?225:375)+' '+y+' '+(input?225:375)+' '+cy+' 300 '+cy,stroke:colors[i],'stroke-width':w,opacity:.68,fill:'none'});
         shape('rect',{x:x-3,y:y-w/2,width:6,height:w,fill:colors[i]});
@@ -116,16 +151,17 @@
         shape('text',{...attr,y:y+19,'font-weight':700},kw(v[i]));
       });
     }
-    shape('rect',{x:297,y:87,width:6,height:136,fill:'white'});
-    shape('text',{x:300,y:73,'text-anchor':'middle',fill:'white','font-size':20},t[1]);
+    shape('rect',{x:297,y:height/2-68,width:6,height:136,fill:'white'});
+    shape('text',{x:300,y:height/2-82,'text-anchor':'middle',fill:'white','font-size':20},t[1]);
     if(!total||over){svg.remove();el(left,'div',over?t[11]:kw(total),'inote')}
     el(right,'strong',t[9]);
-    for(const i of [4,5,6,7].sort((a,b)=>v[b]-v[a])){
+    for(const i of outputs.sort((a,b)=>v[b]-v[a])){
       const item=el(right,'div','','il');
       const pct=total&&v[i]!=null?Math.round(100*v[i]/total):null;
       row(item,names[i],kw(v[i])+(pct!=null&&!over?' · '+pct+'%':''));
       if(pct&&!over)el(item,'div','','ibar').style.cssText='width:'+pct+'%;background:'+colors[i];
     }
+    if(duplicate)el(right,'div',t[11]+' · '+t[20],'inote');
     el(right,'small',t[10]);
     el(left,'div',[1,2,3].map(i=>names[i]+' '+kw(v[i])).join(' · '),'inote');
   }
@@ -162,14 +198,37 @@
     }
     if(!jobs.length)el(right,'div',t[24],'il');
     el(right,'div',t[19],'inote');
+    const meters=['heater','washer','ev'].map((key,i)=>({
+      name:c[key+'Name']||t[[6,17,5][i]],entity:c[key]
+    })).concat(c.appliances).filter(item=>item.entity);
+    if(meters.length){
+      el(right,'h3',t[29]);
+      meters.forEach((item,i)=>{
+        const value=demo?(i%5+1)*.1:reading(hass,item.entity);
+        row(right,displayName(item,hass),value===null?t[24]:fmt(value)+' kW','ir il');
+      });
+    }
   }
-  function editor(template,raw,lang,save){
+  function editor(template,raw,lang,save,getStates=()=>null){
     const t=labels(lang),c=normalize(raw),box=document.createElement('details');
     el(box,'summary',t[20]);
     const fields=el(box,'div','','an-fields');
     const list=template==='smart_day'?
-      [['surplus',21],['currency',22],['night',14],['day',15],['start',25],['end',26],['heaterName',6],['washerName',17],['evName',5]]:
+      [['surplus',21],['currency',22],['night',14],['day',15],['start',25],['end',26],['heaterName',6],['heater',6],['washerName',17],['washer',17],['evName',5],['ev',5]]:
       [...roles.map((k,i)=>[k,i+1]),['evName',5],['heaterName',6],['kitchenName',7]];
+    const options=el(box,'datalist');
+    options.id='ins-power-'+Math.random().toString(36).slice(2);
+    function bind(input){
+      input.setAttribute('list',options.id);
+      input.onfocus=()=>{
+        options.replaceChildren();
+        for(const [id,state] of Object.entries(getStates()||{})){
+          if(!['W','kW'].includes(state.attributes?.unit_of_measurement))continue;
+          const option=el(options,'option',state.attributes.friendly_name||id);
+          option.value=id;
+        }
+      };
+    }
     for(const [key,idx] of list){
       const label=el(fields,'label',t[idx]+(key.endsWith('Name')?' · '+t[27]:''));
       const input=el(label,'input');
@@ -177,11 +236,37 @@
         input.type='number';input.step='any';
         if(key==='start'||key==='end'){input.min=0;input.max=23;input.step=1}
       }else input.placeholder=key==='currency'?'UAH':key.endsWith('Name')?t[idx]:'sensor.'+key;
+      if(roles.includes(key)||key==='washer')bind(input);
       input.value=c[key];input.maxLength=120;
       input.onchange=()=>{if(input.reportValidity()){c[key]=input.value;save(normalize(c))}};
       if(key==='surplus')el(label,'small','hourly_kw · 24 × kW');
       label.style.display='grid';label.style.gap='4px';label.style.marginBottom='8px';
     }
+    const words=({uk:['Додати прилад','Видалити'],ru:['Добавить прибор','Удалить'],pl:['Dodaj urządzenie','Usuń'],fr:['Ajouter un appareil','Supprimer'],es:['Añadir aparato','Eliminar'],de:['Gerät hinzufügen','Entfernen'],it:['Aggiungi dispositivo','Rimuovi']})[lang]||['Add appliance','Remove'];
+    const rows=el(box,'div');
+    function append(item){
+      const line=el(rows,'div','','an-fields');
+      line.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:8px;align-items:end;margin-bottom:10px';
+      let first;
+      for(const key of ['name','entity']){
+        const label=el(line,'label',key==='name'?t[27]:t[29]+' (W / kW)');
+        const input=el(label,'input');
+        input.style.cssText='display:block;width:100%;min-width:0;box-sizing:border-box';
+        input.value=item[key];input.maxLength=120;
+        if(key==='entity'){input.placeholder='sensor.power';bind(input)}else first=input;
+        input.onchange=()=>{item[key]=clean(input.value);save(normalize(c))};
+      }
+      const remove=el(line,'button','× '+words[1]);remove.type='button';
+      remove.onclick=()=>{c.appliances.splice(c.appliances.indexOf(item),1);line.remove();save(normalize(c))};
+      return first;
+    }
+    c.appliances.forEach(append);
+    const add=el(box,'button','+ '+words[0]);add.type='button';
+    add.onclick=()=>{
+      const item={name:'',entity:''};
+      c.appliances.push(item);
+      append(item).focus();
+    };
     return box;
   }
   function render(layout,{uk=false,demo=false,hass=null,change=null}={}){
@@ -208,7 +293,7 @@
     draw();
     if(change)card.append(editor(layout.template,layout.powerFlow?.insights,lang,next=>{
       layout.powerFlow.insights=next;change(false);draw();
-    }));
+    },()=>hass?.states));
     card.refresh=next=>{hass=next;draw()};
     return card;
   }

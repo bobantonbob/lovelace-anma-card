@@ -1,3 +1,11 @@
+## 0.15.0
+
+Energy Map and Smart Day now support additional appliance sensors. Open **Connections**, choose **Add appliance**, and enter a name and a power entity in W or kW. Existing bindings are preserved.
+
+- Energy Map shows separate flows and consumption shares, updates the unmetered remainder and avoids counting duplicate appliance entities twice.
+- Smart Day shows live power readings alongside the existing tariff and solar recommendations. Adding a meter does not schedule or control the appliance.
+- Tested YAML round trips with 24 additional meters.
+
 ## 0.14.1
 
 Compact Metrics now keeps tiles aligned across desktop, tablet and phone layouts, including when a sensor is unavailable. Generator, EV charger, custom sensor and duplicate tiles have localized default names. Custom titles and existing entity bindings are preserved. Sample readings are limited to demo mode.
