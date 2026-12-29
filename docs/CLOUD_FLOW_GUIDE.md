@@ -17,7 +17,7 @@ Rain and snow respond to the **current** weather state. Tomorrow’s forecast do
 
 ## Combine snow and an air alert
 
-Only Cloud Flow has the optional **Ukraine Alarm** strip. Its sensors are independent of the weather provider. In **Ukraine Alarm**, enable **Show alert strip**, select the general Air sensor and the red and yellow sensors for the same area, then save. Disable the checkbox to hide it. [Sensor setup and status meanings](UKRAINE_ALARM.md).
+Only Cloud Flow has the optional **Ukraine Alarm** icon. Its sensors are independent of the weather provider. In **Ukraine Alarm**, enable **Show alert icon above the house**, select the general Air sensor and the red and yellow sensors for the same area, then save. Disable the checkbox to hide it. [Sensor setup and status meanings](UKRAINE_ALARM.md).
 
 ![Simulated snow, forecast and yellow alert with the entire dashboard visible](images/weather-snowy.png)
 
@@ -49,6 +49,6 @@ In **Custom equipment images**, choose the file for Solar, Grid, House / inverte
 - **No rain or snow** — verify the current condition, effects checkbox and intensity. Reduced motion settings can limit animation.
 - **Forecast unavailable** — try Auto and check whether your weather entity offers forecasts.
 - **Photo missing on another device** — check the URL from that device or use a file upload. Avoid sharing exported layouts containing private photos.
-- **No alert strip** — check that the layout is Cloud Flow and the checkbox is enabled. A gray strip indicates missing data.
+- **No alert icon** — check that the layout is Cloud Flow and the checkbox is enabled. A gray icon indicates missing data.
 
 [Configuration fields](CONFIGURATION.md#cloud-flow-weather) · [All dashboards](SCREENSHOTS.md) · [Installation](../README.md#installation)

@@ -1,0 +1,16 @@
+type: custom:anma-card
+layout:
+  version: 1
+  name: Home
+  devices: []
+  template: energy_map
+  widgets: [power_flow]
+  powerFlow:
+    insights:
+      load: sensor.load_power
+      solar: sensor.solar_power
+      grid: sensor.grid_power
+      battery: sensor.battery_power
+      ev: sensor.ev
+      heater: sensor.heater
+      kitchen: sensor.kitchen

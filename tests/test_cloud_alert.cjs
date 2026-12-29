@@ -23,11 +23,14 @@ const assert=require('node:assert/strict');
  card.setConfig({layout:l});feed(['off','off','off']);
  });
  const strip=p.locator('.cf-air');
+ const shapes=new Set();
  for(const [expected,...values] of [['off','off','off','off'],['active','on'],['yellow','on','off','on'],['red','on','on','on'],['unknown','off','unavailable','off']]){
  await p.evaluate(v=>feed(v),values);
  await p.waitForTimeout(250);
  assert.equal(await strip.getAttribute('data-level',{timeout:1500}),expected);
+ shapes.add(await strip.locator('path').getAttribute('d'));
  }
+ assert.equal(shapes.size,5);
  await p.evaluate(()=>feed(['off','off','off'],false));
  await p.waitForTimeout(250);
  assert.equal(await strip.getAttribute('data-level'),'unknown');
@@ -38,7 +41,16 @@ const assert=require('node:assert/strict');
  assert(v.height>150,'Dashboard missing beneath the alert');
  const solar=await p.locator('.cf-node-label').first().boundingBox();
  assert(solar.y>=v.y-1,'Top label clipped');
- assert(a.x>=0&&a.x+a.width<=width&&a.y>=h.y+h.height-1&&a.y+a.height<=v.y+1);
+ const house=await p.locator('.cf-object[data-kind=house]').boundingBox();
+ const inv=await p.locator('.cf-node-label[data-kind=inverter]').boundingBox();
+ assert(a.x>=0&&a.x+a.width<=width&&a.y>=v.y&&a.y+a.height<=house.y);
+ assert(Math.abs(a.x+a.width/2-house.x-house.width/2)<1);
+ assert(a.y+a.height<=inv.y||a.x>=inv.x+inv.width);
+ await strip.locator('button').click();
+ assert.equal(await strip.locator('button').getAttribute('aria-expanded'),'true');
+ assert.match(await strip.innerText(),/Тестовий регіон/);
+ await p.keyboard.press('Escape');
+ assert.equal(await strip.locator('button').getAttribute('aria-expanded'),'false');
  }
  }finally{await b.close()}
 })();

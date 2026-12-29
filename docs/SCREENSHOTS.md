@@ -1,6 +1,6 @@
 # Dashboard gallery
 
-English desktop and phone captures from v0.13.1 with simulated readings.
+English desktop and phone captures for v0.14.0 with simulated readings.
 
 ### Deye LCD
 
@@ -42,9 +42,9 @@ See the house, solar array, battery and grid in one illustrated scene. Add weath
 
 **Rain** | **Snow with a simulated yellow alert**
 :---: | :---:
-[![Cloud Flow with animated rain and an hourly weather forecast](images/weather-rainy.png)](images/weather-rainy.png) | [![Snow and an optional Ukraine Alarm strip above the entire energy dashboard](images/weather-snowy.png)](images/weather-snowy.png)
+[![Cloud Flow with animated rain and an hourly weather forecast](images/weather-rainy.png)](images/weather-rainy.png) | [![Snow and an optional Ukraine Alarm icon above the house](images/weather-snowy.png)](images/weather-snowy.png)
 
-Select a `weather.*` entity in **Cloud Flow · Connections → Cloud Flow · weather and atmosphere**. Rain and snow follow current conditions. Adjust the intensity or turn the effects off while keeping the forecast. The independent alert strip can appear in any weather.
+Select a `weather.*` entity in **Cloud Flow · Connections → Cloud Flow · weather and atmosphere**. Rain and snow follow current conditions. Adjust the intensity or turn the effects off while keeping the forecast. The independent alert icon can appear in any weather.
 
 **Sunny weather** | **Uploaded background at 85% visibility**
 :---: | :---:
@@ -54,13 +54,13 @@ Under **Scene background**, upload a photo or enter its URL. Under **Custom equi
 
 [Open the illustrated setup guide](CLOUD_FLOW_GUIDE.md) · [Weather configuration reference](CONFIGURATION.md#cloud-flow-weather)
 
-#### Optional Ukraine Alarm strip
+#### Optional Ukraine Alarm icon
 
-Only Cloud Flow supports this strip. It is off by default. In Home Assistant, add [Ukraine Alarm](https://www.home-assistant.io/integrations/ukraine_alarm/) for your area. Edit the card, open **Cloud Flow → Connections → Ukraine Alarm** and check **Show alert strip**. Assign **Air**, **Air (red)** and **Air (yellow)** for the same area and save. Uncheck the box to hide the strip without losing your selections.
+Only Cloud Flow supports this icon. Tap it to read the alert state and sensor name. It is off by default. In Home Assistant, add [Ukraine Alarm](https://www.home-assistant.io/integrations/ukraine_alarm/) for your area. Edit the card, open **Cloud Flow → Connections → Ukraine Alarm** and check **Show alert icon above the house**. Assign **Air**, **Air (red)** and **Air (yellow)** for the same area and save. Uncheck the box to hide the icon without losing your selections.
 
-![Cloud Flow with an inactive alert above the energy scene](images/cloud_flow.png)
+![Cloud Flow with an inactive alert above the house](images/cloud_flow.png)
 
-[Setup, sensor IDs and troubleshooting](UKRAINE_ALARM.md). The strip reflects Home Assistant data. Follow official alerts.
+[Setup, sensor IDs and troubleshooting](UKRAINE_ALARM.md). The icon reflects Home Assistant data. Follow official alerts.
 
 
 
@@ -131,6 +131,36 @@ Use a small panel for the readings you check most often. Compare generation, con
 <img src="images/compact-phone.png" width="390" alt="Compact metrics on a phone">
 
 
+
+### ANMA Energy Map
+
+[Example YAML](../examples/energy-map.yaml) · Replace the sample entity IDs with your own.
+
+Bind total home power and up to three non-overlapping appliance sensors in W or kW. Other is the unmetered remainder. Solar share appears when generation, grid import and battery discharge balance the load within 10 W. The chart omits source ribbons when the split is uncertain.
+
+![ANMA Energy Map on desktop](images/energy_map.png)
+
+<details>
+<summary>Phone view</summary>
+
+<img src="images/energy_map-phone.png" width="390" alt="ANMA Energy Map on a phone">
+
+</details>
+
+### ANMA Smart Day
+
+[Example YAML](../examples/smart-day.yaml) · Replace the sample entity IDs with your own.
+
+Set two rates per kWh, currency and local night hours. For a solar window, bind a sensor whose hourly_kw attribute holds 24 numeric surplus forecasts in kW from midnight. The card highlights the three consecutive positive hours with the highest total. Suggested start times are illustrative. The card never switches equipment.
+
+![ANMA Smart Day on desktop](images/smart_day.png)
+
+<details>
+<summary>Phone view</summary>
+
+<img src="images/smart_day-phone.png" width="390" alt="ANMA Smart Day on a phone">
+
+</details>
 
 ### Full System Analytics
 

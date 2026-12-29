@@ -32,6 +32,8 @@
     energy_station: ['power_flow'],
     overview: ['flow', 'solar', 'battery', 'load', 'grid', 'weather', 'chart'],
     compact: ['solar', 'battery', 'load', 'grid'],
+    energy_map: ['power_flow'],
+    smart_day: ['power_flow'],
     advisor: ['power_flow'],
     full: ['flow', 'solar', 'battery', 'load', 'grid', 'weather', 'solar_forecast', 'chart']
   };
@@ -677,6 +679,14 @@
             showPv: cfg.showPv !== false,
             subFields: Math.min(6, Math.max(1, Number(cfg.subFields) || 1)),
             subLayout: ['auto', 'row', 'col', 'grid'].includes(cfg.subLayout) ? cfg.subLayout : 'auto',
+            ...(w==='compact_group' ? {
+              period: [15,60,360,1440].includes(+cfg.period)?+cfg.period:60,
+              plot: ['line','ring','bar'].includes(cfg.plot)?cfg.plot:'line',
+              online: /^binary_sensor\.\w+$/.test(cfg.online)?String(cfg.online):'',
+              forecast: /^sensor\.\w+$/.test(cfg.forecast)?String(cfg.forecast):'',
+              capacity: +cfg.capacity>0&&Number.isFinite(+cfg.capacity)?+cfg.capacity:'',
+              reserve: cfg.reserve!=null&&cfg.reserve!==''&&+cfg.reserve>=0&&+cfg.reserve<=100?+cfg.reserve:''
+            } : {}),
             gridColumns: Number(cfg.gridColumns) >= 1 && Number(cfg.gridColumns) <= 7 ? Number(cfg.gridColumns) : undefined,
             autoFit: !!cfg.autoFit,
             customWidth: Number(cfg.customWidth) >= 200 && Number(cfg.customWidth) <= 1800 ? Number(cfg.customWidth) : null,
@@ -987,7 +997,7 @@
     const lines = [];
 
     const exportLayout = JSON.parse(JSON.stringify(l));
-    const cardType='custom:anma-card';
+    const cardTypeLine='type: custom:anma-card';
     const metricWidgets = (exportLayout.widgets || []).filter(w => {
       const bRole = typeof w === 'string' ? w.replace(/_\d+$/, '') : '';
       return ['solar', 'battery', 'load', 'grid', 'generator', 'ev', 'metric'].includes(bRole);
@@ -1017,7 +1027,7 @@
     });
 
     if (target === 'custom_card' || target === 'card') {
-      return 'type: '+cardType+'\nlayout: ' + JSON.stringify(exportLayout);
+      return cardTypeLine+'\nlayout: ' + JSON.stringify(exportLayout);
     }
 
     if (target === 'dashboard') {
@@ -1053,7 +1063,7 @@
       lines.push('    icon: "mdi:solar-power-variant"');
       lines.push('    panel: true # Full-width viewport without horizontal padding limits');
       lines.push('    cards:');
-      lines.push('      - type: '+cardType);
+      lines.push('      - '+cardTypeLine);
       lines.push('        layout: ' + JSON.stringify(exportLayout));
       return lines.join('\n');
     }
@@ -1084,7 +1094,7 @@
       return lines.join('\n');
     }
 
-    return 'type: '+cardType+'\nlayout: ' + JSON.stringify(exportLayout);
+    return cardTypeLine+'\nlayout: ' + JSON.stringify(exportLayout);
   }
 
   async function prepareBackground(file) {

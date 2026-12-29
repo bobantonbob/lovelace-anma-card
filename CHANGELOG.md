@@ -1,3 +1,11 @@
+## 0.14.0
+
+Cloud Flow replaces the optional full-width alert strip with a status icon above the house. Tap it to see the area and status. Existing sensor assignments are retained.
+
+Energy Map visualizes household loads. Smart Day compares two tariff periods and forecast surplus without controlling devices.
+
+Compact Metrics adds responsive tiles, optional sensor history, grid status and battery time estimates. Set a grid availability binary sensor (on means connected), usable battery capacity in kWh and reserve percentage in Metric settings. Estimates assume constant battery power. Missing data stays blank. Existing layouts and multi-value widgets remain supported.
+
 ## 0.13.1
 
 Cloud Flow keeps the scene mounted during alert edits. Entity changes apply on selection or blur. The [English gallery](docs/SCREENSHOTS.md) groups desktop and mobile views by dashboard.

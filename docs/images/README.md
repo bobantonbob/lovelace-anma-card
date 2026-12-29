@@ -1,1 +1,1 @@
-[English dashboard gallery](../SCREENSHOTS.md) · v0.13.1 · simulated readings.
+[English dashboard gallery](../SCREENSHOTS.md) · v0.14.0 · simulated readings.

@@ -1,0 +1,17 @@
+type: custom:anma-card
+layout:
+  version: 1
+  name: Home
+  devices: []
+  template: smart_day
+  widgets: [power_flow]
+  powerFlow:
+    insights:
+      # Example prices. Replace with your own rates and local hours.
+      day: 4.32
+      night: 2.16
+      currency: UAH
+      start: 23
+      end: 7
+      # hourly_kw must contain 24 numeric values from local midnight.
+      surplus: sensor.surplus

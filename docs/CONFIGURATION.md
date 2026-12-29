@@ -209,4 +209,4 @@ Custom scene icons accept transparent PNG/WebP files up to 2 MB, resized to a ma
 
 ### Cloud Flow only
 
-[Optional Ukraine Alarm strip](UKRAINE_ALARM.md)
+[Optional Ukraine Alarm icon](UKRAINE_ALARM.md)

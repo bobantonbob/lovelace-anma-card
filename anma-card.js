@@ -433,10 +433,17 @@ if (typeof window !== 'undefined') {
     .cf-scene[data-theme=day]{--cf-bg:#e9f0f6;--cf-text:#172d40;--cf-muted:#465d70;--cf-border:#b7c9d8;--cf-panel:#f5f8fc}.cf-scene[data-theme=day] .cf-landscape{opacity:.18}.cf-scene[data-theme=day] .cf-number{text-shadow:0 1px 1px #fff}.cf-scene[data-theme=day] .cf-node-label{--cf-label-shadow:#fff9}.cf-scene[data-theme=day] .cf-node-label[data-state=offline],.cf-scene[data-theme=day] .cf-node-label[data-state=unknown]{color:#566573}
     .cf-landscape{position:absolute;inset:0;background-image:var(--cf-sky);background-size:cover;background-position:center top;opacity:.45;pointer-events:none;z-index:-3}.cf-scene::before{content:'';position:absolute;inset:0;z-index:-2;pointer-events:none;background:linear-gradient(180deg,transparent 0%,var(--cf-bg) 90%)}
     .cf-scene[data-custom-background=true]::before{background:linear-gradient(180deg,#0b172122,#0b172166)}.cf-scene.cf-scene>.cf-landscape{position:absolute;z-index:-3}.cf-scene.cf-scene>.cf-atmosphere{position:absolute;z-index:-1}
-    .cf-air{--signal:#cbd5e1;flex:none;box-sizing:border-box;padding:7px 12px;text-align:center;overflow-wrap:anywhere;font:600 14px/1.4 system-ui;color:var(--signal);background:#0b1721ed;border-block:1px solid var(--signal)}
-    .cf-air[data-level=red],.cf-air[data-level=active]{--signal:#fff;background:#a21429}
-    .cf-air[data-level=yellow]{--signal:#261c04;background:#ffcb46}
-    .cf-air[data-level=off]{--signal:#79efae;background:#073428}
+    .cf-air{position:absolute;z-index:5;transform:translate(-50%,-50%);--signal:#ced9e5;--shade:#243345}
+    .cf-air[data-level=red]{--signal:#ff6677;--shade:#470f20}
+    .cf-air[data-level=yellow]{--signal:#ffd059;--shade:#3d2b08}
+    .cf-air[data-level=off]{--signal:#69f4b4;--shade:#073428}
+    .cf-air[data-level=active]{--signal:#ffa761;--shade:#432309}
+    .cf-scene .cf-air button{box-sizing:border-box;display:grid;place-items:center;width:100%;height:100%;margin:0;padding:13%;border-radius:50%;border:2px solid var(--signal);color:var(--signal);background:var(--shade);box-shadow:0 3px 14px #07111e77,0 0 15px color-mix(in srgb,var(--signal) 24%,transparent);cursor:pointer}
+    .cf-air button:focus-visible{outline:3px solid white;outline-offset:3px}
+    .cf-air svg{display:block;width:100%;height:100%}
+    .cf-air span{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);width:max-content;max-width:285px;padding:7px 11px;box-sizing:border-box;border-radius:10px;background:#08141df7;color:white;font:600 15px/1.35 system-ui;overflow-wrap:anywhere;text-align:center;pointer-events:none}
+    .cf-air button[aria-expanded=false]+span{clip-path:inset(50%);height:1px;overflow:hidden;padding:0}
+    .cf-scene[data-phone=true] .cf-air span{max-width:235px}
     .cf-head{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:18px 20px 10px}.cf-head h2{margin:0;color:#f1873d;font-size:22px}.cf-head .cf-name{color:var(--cf-text);font-size:14px;margin-left:12px}.cf-tools{display:flex;gap:6px}.cf-scene button{font:inherit;cursor:pointer;color:inherit;border:1px solid var(--cf-border);border-radius:10px;background:var(--cf-panel);padding:9px 11px}.cf-scene .cf-connections{color:#f1873d}
     .cf-weather{display:flex;align-items:center;justify-content:flex-end;gap:16px;flex-wrap:wrap;padding:0 20px 12px;min-height:40px;font-size:13px}.cf-weather-main{display:flex;align-items:center;gap:9px}.cf-weather-main b{font-size:24px}.cf-weather-icon{font-size:28px;color:#f6b94b}.cf-weather-forecast{display:flex;gap:14px;list-style:none;margin:0;padding:0}.cf-weather-forecast li{display:grid;grid-template-columns:auto auto;gap:2px 5px}.cf-weather-forecast time{grid-column:1/-1;color:var(--cf-muted);font-size:11px}.cf-weather-note{font-size:12px;color:var(--cf-muted)}
     .cf-viewport{position:relative;width:100%;min-width:0;overflow:hidden}.cf-stage{position:absolute;left:50%;top:0;transform-origin:top center}.cf-svg{display:block;width:100%;height:100%;overflow:visible}.cf-object{position:absolute;transform:translate(-50%,-50%);pointer-events:none;background-image:var(--cf-atlas);background-repeat:no-repeat;filter:drop-shadow(0 8px 8px #0004)}.cf-object[data-state=idle],.cf-object[data-state=offline],.cf-object[data-state=unknown]{filter:grayscale(.8) brightness(.65) drop-shadow(0 6px 7px #0003)}
@@ -472,15 +479,26 @@ if (typeof window !== 'undefined') {
     const background=c.background||layout.background;
     if(background?.image){card.dataset.customBackground='true';landscape.style.backgroundImage='url('+JSON.stringify(background.image)+')';landscape.style.backgroundSize=background.fit||'cover';landscape.style.backgroundPosition=background.position||'center';landscape.style.opacity=(background.opacity??25)/100;}
     const head=n('header','cf-head'),brand=n('h2','','Cloud Flow'),name=n('span','cf-name',c.cloud.subtitle??layout.name??'');brand.append(name);const tools=n('div','cf-tools');head.append(brand,tools);card.append(head);
-    const air=n('div','cf-air');
-    function mountAir(){
-      air.setAttribute('role','status');
-      air.setAttribute('aria-live','polite');
-      head.after(air);
-    }
+    const air=n('div','cf-air'),badge=n('button'),caption=n('span');
+    const symbols={
+      off:'M12 2 3.8 5v6c0 5.2 3.6 8.8 8.2 11 4.6-2.2 8.2-5.8 8.2-11V5Z M8 11.5l2.7 2.7 5.4-5.6',
+      yellow:'M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3Z M12 9v5m0 3v.2',
+      red:'M5 18v-5a7 7 0 0 1 14 0v5ZM3 21h18M12 1v2M3 4l2 2M21 4l-2 2M1 11h1M22 11h1M9 13q0-3 3-4',
+      active:'M12 2 22 12 12 22 2 12Z M12 7v6m0 3v.2',
+      unknown:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 2.8q-1 .5-1 2M12 17v.2'
+    };
+    const icon=s('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':1.9,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'});
+    const glyph=s('path');icon.append(glyph);badge.append(icon);badge.type='button';
+    caption.setAttribute('role','status');caption.setAttribute('aria-atomic','true');
+    const show=value=>badge.setAttribute('aria-expanded',String(value));
+    show(false);
+    badge.onclick=e=>{e.stopPropagation();show(badge.getAttribute('aria-expanded')!=='true')};
+    badge.onblur=()=>show(false);
+    badge.onkeydown=e=>{if(e.key==='Escape')show(false)};
+    air.append(badge,caption);
     function updateAir(){
-      if(!c.cloud.showAirAlert){air.remove();return;}
-      if(!air.parentNode){mountAir();}
+      if(!c.cloud.showAirAlert){show(false);air.remove();return;}
+      if(!air.parentNode)stage.append(air);
       const level=airLevel(c.cloud,demo?null:live);
       const message={
         red:tr('⚠ Air alert · red','⚠ Повітряна тривога · червоний рівень'),
@@ -492,7 +510,10 @@ if (typeof window !== 'undefined') {
       const source=level==='red'?c.cloud.airRed:level==='yellow'?c.cloud.airYellow:c.cloud.airEntity;
       const name=demo?'':live?.states?.[source]?.attributes?.friendly_name||source;
       const line=[demo?'DEMO':'',message,name].filter(Boolean).join(' · ');
-      if(air.textContent!==line)air.textContent=line;
+      if(caption.textContent!==line){
+        caption.textContent=line;badge.title=line;badge.setAttribute('aria-label',line);
+        glyph.setAttribute('d',symbols[level]);
+      }
       air.dataset.level=level;
     }
     const expand=n('button','cf-expand','⛶');expand.type='button';expand.setAttribute('aria-label',tr('Cloud Flow fullscreen','Cloud Flow на весь екран'));expand.onclick=()=>root.AnmaDashboard.expandDashboard(card);tools.append(expand);
@@ -510,11 +531,13 @@ if (typeof window !== 'undefined') {
     function place(){
       const width=viewport.clientWidth;if(!width)return;phone=c.profile==='mobile'||c.profile!=='desktop'&&width<600;card.dataset.phone=String(phone);
       const l=sceneLayout(phone,c.cloud),bounds=card.getBoundingClientRect(),style=getComputedStyle(card);
-      const chrome=(air?.offsetHeight||0)+head.offsetHeight+weatherBox.offsetHeight+foot.offsetHeight+['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].reduce((v,k)=>v+(parseFloat(style[k])||0),0);
+      const chrome=head.offsetHeight+weatherBox.offsetHeight+foot.offsetHeight+['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].reduce((v,k)=>v+(parseFloat(style[k])||0),0);
       const screenBottom=window.visualViewport?window.visualViewport.offsetTop+window.visualViewport.height:window.innerHeight;
       const available=Math.max(120,screenBottom-Math.max(0,bounds.top)-chrome-24);
       const inset=phone?14:0;
       const fit=c.fit!==false||card.matches(':fullscreen'),scale=Math.min(width/l.width,fit?available/(l.height+inset):Infinity);
+      const size=phone?46:68;
+      air.style.cssText='left:'+l.house[0]+'px;top:'+(phone?134:99)+'px;width:'+size+'px;height:'+size+'px';
       stage.style.top=inset*scale+'px';viewport.style.height=(l.height+inset)*scale+'px';stage.style.width=l.width+'px';stage.style.height=l.height+'px';stage.style.transform=`translateX(-50%) scale(${scale})`;svg.setAttribute('viewBox',`0 0 ${l.width} ${l.height}`);
       for(const [kind,el] of Object.entries(objects)){const [x,y,w,h]=l[kind];el.style.left=x/l.width*100+'%';el.style.top=y/l.height*100+'%';el.style.width=w/l.width*100+'%';el.style.height=h/l.height*100+'%';if(c.cloud.icons[kind]){el.style.backgroundImage='url('+JSON.stringify(c.cloud.icons[kind])+')';el.style.backgroundSize='contain';el.style.backgroundPosition='center';el.dataset.custom='true';}else if(crops[kind]){const [sx,sy,cw,ch]=crops[kind];el.style.backgroundSize=`${1536/cw*100}% ${1024/ch*100}%`;el.style.backgroundPosition=`${sx/(1536-cw)*100}% ${sy/(1024-ch)*100}%`;}}
       for(const [kind,{el}] of Object.entries(labels)){const [x,y]=l[kind+'Label'];el.style.left=x/l.width*100+'%';el.style.top=y/l.height*100+'%';}
@@ -577,7 +600,7 @@ if (typeof window !== 'undefined') {
       updateAir();place();
     };
     card._cloudRefresh=refresh;card._cloudDispose=()=>{dead=true;card._cloudDisposed=true;token=null;subscription?.();subscription=null;resizeObserver?.disconnect();window.removeEventListener('resize',place);window.visualViewport?.removeEventListener('resize',place);card.removeEventListener('fullscreenchange',place);removalObserver?.disconnect();};card._cloudKey=JSON.stringify([layout.powerFlow,layout.theme,layout.name,layout.motion,uk,demo]);
-    refresh();requestAnimationFrame(()=>{if(!card.isConnected)return;subscriptionKey='';refresh();place();resizeObserver=new ResizeObserver(place);resizeObserver.observe(viewport);resizeObserver.observe(weatherBox);if(air)resizeObserver.observe(air);window.addEventListener('resize',place);window.visualViewport?.addEventListener('resize',place);card.addEventListener('fullscreenchange',place);removalObserver=new MutationObserver(()=>{if(!card.isConnected)card._cloudDispose();});removalObserver.observe(card.getRootNode(),{childList:true,subtree:true});});
+    refresh();requestAnimationFrame(()=>{if(!card.isConnected)return;subscriptionKey='';refresh();place();resizeObserver=new ResizeObserver(place);resizeObserver.observe(viewport);resizeObserver.observe(weatherBox);window.addEventListener('resize',place);window.visualViewport?.addEventListener('resize',place);card.addEventListener('fullscreenchange',place);removalObserver=new MutationObserver(()=>{if(!card.isConnected)card._cloudDispose();});removalObserver.observe(card.getRootNode(),{childList:true,subtree:true});});
     return card;
   }
   function update(host,layout,options={}){
@@ -688,50 +711,50 @@ if (typeof window !== 'undefined') {
   const kw=v=>v==null?'—':fmt(v/1000,2)+' kW';
 
   const css=`
-  .adv,.adv-editor{--bg:#0c131e;--panel:#182330;--ink:#f1f6ff;--muted:#acbdd0;--line:#344456;--green:#52e679;--orange:#ffa34e;--blue:#76bcff;--purple:#bca4ff;--red:#ff827d;color:var(--ink);font:14px/1.42 system-ui,sans-serif;box-sizing:border-box}
-  .adv.light,.adv.light .adv-editor{--bg:#edf3fa;--panel:white;--ink:#152237;--muted:#465e72;--line:#ccd9e6;--green:#087843;--orange:#b94d00;--blue:#1764ad;--purple:#6642b6;--red:#bd2136}
-  .adv{container-type:inline-size;background:var(--bg)!important;grid-column:1/-1;width:100%!important;max-width:100%;height:auto!important;min-width:0;padding:clamp(8px,1.1vw,18px)!important;border-radius:18px;display:block!important;text-align:left;overflow:auto}
-  .adv:fullscreen{width:100vw!important;height:100dvh!important;max-height:none!important;overflow:auto!important;border-radius:0}
-  .adv .av-expand{background:var(--panel);border:1px solid var(--line);color:var(--ink);font:24px system-ui;cursor:pointer;width:42px;height:42px;border-radius:12px}
-  .adv .av-hover{position:relative;touch-action:pan-y;cursor:crosshair}
-  .adv .av-tooltip{position:absolute;top:4px;background:var(--bg);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 18px #0004;border-radius:10px;font-size:12px;padding:9px;pointer-events:none;width:178px;max-width:100%;z-index:2}
-  .adv .av-tooltip div{display:flex;justify-content:space-between;gap:4px}
-  .adv *,.adv-editor *{box-sizing:border-box;min-width:0}
-  .adv .av-head,.adv .av-row,.adv .av-tabs,.adv .av-key{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-  .adv .av-head{margin-bottom:14px}.adv .av-brand{font-size:clamp(16px,2.1cqw,26px);font-weight:750;letter-spacing:-.04em}
-  .adv .av-brand:before{content:"";display:inline-block;width:.32em;height:.84em;background:#ff902e;transform:skew(-26deg);box-shadow:.46em 0 #ff902e;margin:0 .9em 0 .25em}
-  .adv .av-tabs{gap:4px}.adv .av-tabs button,.adv-editor button,.adv-editor input,.adv-editor select{font:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 13px;cursor:pointer}
-  .adv .av-tabs button[aria-pressed=true],.adv .av-pill{color:var(--orange);border:1px solid var(--orange);background:#fa8b2318}
-  .adv .av-pill{padding:4px 10px;border-radius:20px;font:bold 11px system-ui}
-  .adv .av-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
-  .adv .av-box{grid-column:span 12;border:1px solid var(--line);background:linear-gradient(135deg,var(--panel),color-mix(in srgb,var(--panel),var(--bg) 40%));padding:clamp(12px,1.5cqw,23px);border-radius:15px;overflow-wrap:anywhere}
-  .adv .av-small{grid-column:span 4}.adv .av-wide{grid-column:span 8}
-  .adv .av-title{font-size:clamp(15px,1.48cqw,21px);font-weight:680;letter-spacing:-.025em;margin-bottom:12px}
-  .adv .av-caption,.adv small{color:var(--muted);font-size:12px;line-height:1.5}
-  .adv .av-kpi{font-size:clamp(19px,2.4cqw,36px);font-weight:730;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-  .adv .av-dial{position:relative;text-align:center;width:100%;max-width:300px;margin:0 auto}
-  .adv .av-dial b{position:absolute;inset:29% 0 0;font-size:clamp(37px,5.2cqw,70px);color:var(--green);letter-spacing:-.07em}
-  .adv .av-graph{display:block;width:100%;margin:8px auto;max-height:330px}
-  .adv .av-key{justify-content:center;font-size:12px;gap:14px}
-  .adv .av-flow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;margin:22px 0 12px}
-  .adv .av-art{container-type:size;width:100%;height:14cqw;max-height:210px;display:flex;align-items:center;justify-content:center}
-  .adv .av-art div{background-repeat:no-repeat;filter:drop-shadow(0 8px 7px #0004)}
-  .adv .av-node{border:1px solid currentColor;border-radius:10px;background:color-mix(in srgb,currentColor 7%,transparent);padding:7px 0;font-weight:600}
-  .adv .av-node b{display:block;font-size:clamp(14px,1.85cqw,25px)}
-  .adv .av-m{display:grid;grid-template-columns:58px minmax(90px,1.5fr) 1fr 40px;gap:5px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font:12px/1.4 system-ui;font-variant-numeric:tabular-nums}
-  .adv .av-track{height:7px;background:var(--line);border-radius:6px;overflow:hidden}.adv .av-track i{height:100%;display:block;background:currentColor}
-  .adv .av-notes,.adv-editor .av-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
-  .adv .av-note{padding:14px;border:1px solid currentColor;border-radius:12px;background:color-mix(in srgb,currentColor 6%,transparent)}
-  .adv .av-note div{color:var(--ink);margin-top:4px}.adv a{color:var(--blue)}
-  .adv-editor{display:block;background:var(--bg);padding:12px;border-radius:12px;margin-top:12px}
-  .adv-editor summary{color:var(--orange);cursor:pointer;font-weight:650}.adv-editor label{display:grid;gap:4px;font-size:13px}.adv-editor input:not([type=checkbox]),.adv-editor select{width:100%}
-  .adv-editor fieldset{margin:12px 0;border:1px solid var(--line);padding:12px;border-radius:10px;min-width:0}.adv-editor legend{color:var(--blue)}
-  .adv-editor button{white-space:normal;text-align:left;margin:3px;overflow-wrap:anywhere}
-  @container(max-width:950px){.adv .av-small,.adv .av-wide{grid-column:span 12}.adv .av-art{height:22cqw}.adv .av-dial{max-width:210px}.adv .av-dial b{font-size:47px}}
-  @container(max-width:520px){.adv .av-grid{gap:8px}.adv .av-tabs button{font-size:12px;padding:7px 9px}.adv .av-flow{grid-template-columns:1fr 1fr;margin:0}.adv .av-art{height:32cqw}.adv .av-flow{row-gap:16px}.adv .av-m{grid-template-columns:52px 1fr 16% 34px;font-size:11px}.adv .av-key{gap:7px;font-size:10px}.adv .av-graph{height:165px}.adv .av-pill{order:-1}}
+  .anma-energy-advisor,.anma-advisor-editor{--bg:#0c131e;--panel:#182330;--ink:#f1f6ff;--muted:#acbdd0;--line:#344456;--green:#52e679;--orange:#ffa34e;--blue:#76bcff;--purple:#bca4ff;--red:#ff827d;color:var(--ink);font:14px/1.42 system-ui,sans-serif;box-sizing:border-box}
+  .anma-energy-advisor.light,.anma-energy-advisor.light .anma-advisor-editor{--bg:#edf3fa;--panel:white;--ink:#152237;--muted:#465e72;--line:#ccd9e6;--green:#087843;--orange:#b94d00;--blue:#1764ad;--purple:#6642b6;--red:#bd2136}
+  .anma-energy-advisor{container-type:inline-size;background:var(--bg)!important;grid-column:1/-1;width:100%!important;max-width:100%;height:auto!important;min-width:0;padding:clamp(8px,1.1vw,18px)!important;border-radius:18px;display:block!important;text-align:left;overflow:auto}
+  .anma-energy-advisor:fullscreen{width:100vw!important;height:100dvh!important;max-height:none!important;overflow:auto!important;border-radius:0}
+  .anma-energy-advisor .av-expand{background:var(--panel);border:1px solid var(--line);color:var(--ink);font:24px system-ui;cursor:pointer;width:42px;height:42px;border-radius:12px}
+  .anma-energy-advisor .av-hover{position:relative;touch-action:pan-y;cursor:crosshair}
+  .anma-energy-advisor .av-tooltip{position:absolute;top:4px;background:var(--bg);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 18px #0004;border-radius:10px;font-size:12px;padding:9px;pointer-events:none;width:178px;max-width:100%;z-index:2}
+  .anma-energy-advisor .av-tooltip div{display:flex;justify-content:space-between;gap:4px}
+  .anma-energy-advisor *,.anma-advisor-editor *{box-sizing:border-box;min-width:0}
+  .anma-energy-advisor .av-head,.anma-energy-advisor .av-row,.anma-energy-advisor .av-tabs,.anma-energy-advisor .av-key{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .anma-energy-advisor .av-head{margin-bottom:14px}.anma-energy-advisor .av-brand{font-size:clamp(16px,2.1cqw,26px);font-weight:750;letter-spacing:-.04em}
+  .anma-energy-advisor .av-brand:before{content:"";display:inline-block;width:.32em;height:.84em;background:#ff902e;transform:skew(-26deg);box-shadow:.46em 0 #ff902e;margin:0 .9em 0 .25em}
+  .anma-energy-advisor .av-tabs{gap:4px}.anma-energy-advisor .av-tabs button,.anma-advisor-editor button,.anma-advisor-editor input,.anma-advisor-editor select{font:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 13px;cursor:pointer}
+  .anma-energy-advisor .av-tabs button[aria-pressed=true],.anma-energy-advisor .av-pill{color:var(--orange);border:1px solid var(--orange);background:#fa8b2318}
+  .anma-energy-advisor .av-pill{padding:4px 10px;border-radius:20px;font:bold 11px system-ui}
+  .anma-energy-advisor .av-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+  .anma-energy-advisor .av-box{grid-column:span 12;border:1px solid var(--line);background:linear-gradient(135deg,var(--panel),color-mix(in srgb,var(--panel),var(--bg) 40%));padding:clamp(12px,1.5cqw,23px);border-radius:15px;overflow-wrap:anywhere}
+  .anma-energy-advisor .av-small{grid-column:span 4}.anma-energy-advisor .av-wide{grid-column:span 8}
+  .anma-energy-advisor .av-title{font-size:clamp(15px,1.48cqw,21px);font-weight:680;letter-spacing:-.025em;margin-bottom:12px}
+  .anma-energy-advisor .av-caption,.anma-energy-advisor small{color:var(--muted);font-size:12px;line-height:1.5}
+  .anma-energy-advisor .av-kpi{font-size:clamp(19px,2.4cqw,36px);font-weight:730;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .anma-energy-advisor .av-dial{position:relative;text-align:center;width:100%;max-width:300px;margin:0 auto}
+  .anma-energy-advisor .av-dial b{position:absolute;inset:29% 0 0;font-size:clamp(37px,5.2cqw,70px);color:var(--green);letter-spacing:-.07em}
+  .anma-energy-advisor .av-graph{display:block;width:100%;margin:8px auto;max-height:330px}
+  .anma-energy-advisor .av-key{justify-content:center;font-size:12px;gap:14px}
+  .anma-energy-advisor .av-flow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;margin:22px 0 12px}
+  .anma-energy-advisor .av-art{container-type:size;width:100%;height:14cqw;max-height:210px;display:flex;align-items:center;justify-content:center}
+  .anma-energy-advisor .av-art div{background-repeat:no-repeat;filter:drop-shadow(0 8px 7px #0004)}
+  .anma-energy-advisor .av-node{border:1px solid currentColor;border-radius:10px;background:color-mix(in srgb,currentColor 7%,transparent);padding:7px 0;font-weight:600}
+  .anma-energy-advisor .av-node b{display:block;font-size:clamp(14px,1.85cqw,25px)}
+  .anma-energy-advisor .av-m{display:grid;grid-template-columns:58px minmax(90px,1.5fr) 1fr 40px;gap:5px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font:12px/1.4 system-ui;font-variant-numeric:tabular-nums}
+  .anma-energy-advisor .av-track{height:7px;background:var(--line);border-radius:6px;overflow:hidden}.anma-energy-advisor .av-track i{height:100%;display:block;background:currentColor}
+  .anma-energy-advisor .av-notes,.anma-advisor-editor .av-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+  .anma-energy-advisor .av-note{padding:14px;border:1px solid currentColor;border-radius:12px;background:color-mix(in srgb,currentColor 6%,transparent)}
+  .anma-energy-advisor .av-note div{color:var(--ink);margin-top:4px}.anma-energy-advisor a{color:var(--blue)}
+  .anma-advisor-editor{display:block;background:var(--bg);padding:12px;border-radius:12px;margin-top:12px}
+  .anma-advisor-editor summary{color:var(--orange);cursor:pointer;font-weight:650}.anma-advisor-editor label{display:grid;gap:4px;font-size:13px}.anma-advisor-editor input:not([type=checkbox]),.anma-advisor-editor select{width:100%}
+  .anma-advisor-editor fieldset{margin:12px 0;border:1px solid var(--line);padding:12px;border-radius:10px;min-width:0}.anma-advisor-editor legend{color:var(--blue)}
+  .anma-advisor-editor button{white-space:normal;text-align:left;margin:3px;overflow-wrap:anywhere}
+  @container(max-width:950px){.anma-energy-advisor .av-small,.anma-energy-advisor .av-wide{grid-column:span 12}.anma-energy-advisor .av-art{height:22cqw}.anma-energy-advisor .av-dial{max-width:210px}.anma-energy-advisor .av-dial b{font-size:47px}}
+  @container(max-width:520px){.anma-energy-advisor .av-grid{gap:8px}.anma-energy-advisor .av-tabs button{font-size:12px;padding:7px 9px}.anma-energy-advisor .av-flow{grid-template-columns:1fr 1fr;margin:0}.anma-energy-advisor .av-art{height:32cqw}.anma-energy-advisor .av-flow{row-gap:16px}.anma-energy-advisor .av-m{grid-template-columns:52px 1fr 16% 34px;font-size:11px}.anma-energy-advisor .av-key{gap:7px;font-size:10px}.anma-energy-advisor .av-graph{height:165px}.anma-energy-advisor .av-pill{order:-1}}
   `;
   function editor(raw,uk,commit,getStates=()=>({}),layout=null){
-    const t=(ua,en)=>uk?ua:en,c=normalize(raw),box=el('details','adv-editor'),style=el('style','',css);
+    const t=(ua,en)=>uk?ua:en,c=normalize(raw),box=el('details','anma-advisor-editor'),style=el('style','',css);
     box.append(style,el('summary','',t('Налаштування Energy Advisor','Energy Advisor settings')));
     const save=()=>commit(normalize(c));
     box.addEventListener('click',e=>e.stopPropagation());
@@ -919,7 +942,7 @@ if (typeof window !== 'undefined') {
     if(cache.slot!=null)requestAnimationFrame(()=>{if(wrap.isConnected&&cache.slot!=null)inspect(cache.slot);});
   }
   function render(layout,{uk=false,demo=false,hass=null,change=null}={}){
-    const t=(ua,en)=>uk?ua:en,card=el('section','adv db-widget-box'),head=el('div','av-head'),tabs=el('div','av-tabs'),grid=el('div','av-grid');
+    const t=(ua,en)=>uk?ua:en,card=el('section','anma-energy-advisor db-widget-box'),head=el('div','av-head'),tabs=el('div','av-tabs'),grid=el('div','av-grid');
     card.dataset.size='full';
     const cache={},pill=el('span','av-pill'),tools=el('div','av-row apf-tools');
     let tab=0;
@@ -1081,7 +1104,6 @@ if (typeof window !== 'undefined') {
   const api={normalize,calculate,editor,render,update};root.AnmaAdvisor=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
-
 
 /* UI-only language layer. Entity IDs, option values and service payloads stay unchanged. */
 (function(root){
@@ -5352,10 +5374,236 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
   if(typeof module!=='undefined')module.exports=root.AnmaDeyeBridge;
 })(typeof window!=='undefined'?window:globalThis);
 
+// Energy Map and Smart Day share one portable renderer and never call device services.
+(function(root){
+  'use strict';
+  const strings={
+    en:'Where does the power go?|Home|Solar|Grid|Battery|EV|Water heater|Kitchen|Other|By consumption|Unmetered remainder|Check sensor totals|When to run appliances?|Best solar window|Night rate|Day rate|Suggested schedule|Washer|Forecast surplus|Suggestions only. You control your appliances.|Connections|Hourly surplus|Currency|Demo|No data|Night starts|Night ends|Name|Solar share|Load',
+    uk:'Куди йде енергія?|Дім|Сонце|Мережа|Батарея|Авто|Бойлер|Кухня|Інше|За споживанням|Залишок без окремих датчиків|Перевірте суму показників|Коли вигідніше вмикати прилади?|Найкраще сонячне вікно|Нічний тариф|Денний тариф|План на сьогодні|Пральна машина|Прогноз надлишку|Лише рекомендації. Прилади вмикаєте ви.|Прив’язки|Погодинний надлишок|Валюта|Демо|Немає даних|Початок ночі|Кінець ночі|Назва|Частка сонця|Споживання',
+    ru:'Куда идёт энергия?|Дом|Солнце|Сеть|Батарея|Авто|Бойлер|Кухня|Прочее|По потреблению|Остаток без датчиков|Проверьте показания|Когда включать приборы?|Лучшее солнечное окно|Ночной тариф|Дневной тариф|План на сегодня|Стиральная машина|Прогноз избытка|Только рекомендации. Приборы включаете вы.|Привязки|Почасовой избыток|Валюта|Демо|Нет данных|Начало ночи|Конец ночи|Название|Доля солнца|Потребление',
+    de:'Wohin fließt der Strom?|Haus|Solar|Netz|Akku|Auto|Boiler|Küche|Sonstiges|Nach Verbrauch|Rest ohne eigene Sensoren|Messwerte prüfen|Wann Geräte einschalten?|Beste Solarzeit|Nachttarif|Tagtarif|Tagesplan|Waschmaschine|Erwarteter Überschuss|Nur Vorschläge. Sie schalten die Geräte ein.|Verbindungen|Stündlicher Überschuss|Währung|Demo|Keine Daten|Nachtbeginn|Nachtende|Name|Solaranteil|Verbrauch',
+    es:'¿Adónde va la energía?|Casa|Solar|Red|Batería|Coche|Termo|Cocina|Otros|Por consumo|Resto sin sensores|Revise las lecturas|¿Cuándo usar los aparatos?|Mejor franja solar|Tarifa nocturna|Tarifa diurna|Plan de hoy|Lavadora|Excedente previsto|Solo sugerencias. Usted controla los equipos.|Conexiones|Excedente horario|Moneda|Demo|Sin datos|Inicio noche|Fin noche|Nombre|Cuota solar|Consumo',
+    it:'Dove va l’energia?|Casa|Solare|Rete|Batteria|Auto|Boiler|Cucina|Altro|Per consumo|Residuo senza sensori|Verifica i valori|Quando usare gli apparecchi?|Fascia solare migliore|Tariffa notte|Tariffa giorno|Piano di oggi|Lavatrice|Surplus previsto|Solo suggerimenti. Decidi tu quando accendere.|Collegamenti|Surplus orario|Valuta|Demo|Dati assenti|Inizio notte|Fine notte|Nome|Quota solare|Consumo',
+    fr:'Où va l’énergie ?|Maison|Solaire|Réseau|Batterie|Auto|Chauffe-eau|Cuisine|Autres|Par consommation|Reste sans capteurs|Vérifiez les mesures|Quand utiliser les appareils ?|Meilleur créneau solaire|Tarif de nuit|Tarif de jour|Programme du jour|Lave-linge|Surplus prévu|Suggestions uniquement. Vous gardez le contrôle.|Connexions|Surplus horaire|Devise|Démo|Aucune donnée|Début de nuit|Fin de nuit|Nom|Part solaire|Consommation',
+    pl:'Dokąd płynie energia?|Dom|Słońce|Sieć|Bateria|Auto|Bojler|Kuchnia|Inne|Według zużycia|Reszta bez czujników|Sprawdź odczyty|Kiedy włączyć urządzenia?|Najlepsze godziny słoneczne|Taryfa nocna|Taryfa dzienna|Plan na dziś|Pralka|Prognoza nadwyżki|Tylko sugestie. Sam włączasz urządzenia.|Połączenia|Nadwyżka godzinowa|Waluta|Demo|Brak danych|Początek nocy|Koniec nocy|Nazwa|Udział słońca|Zużycie'
+  };
+  const labels=lang=>(strings[lang]||strings.en).split('|');
+  const roles=['load','solar','grid','battery','ev','heater','kitchen'];
+  const clean=v=>typeof v==='string'?v.trim().slice(0,120):'';
+  const number=v=>v!==null&&v!==undefined&&String(v).trim()!==''&&Number.isFinite(+v)?+v:null;
+  function normalize(raw){
+    const out={};
+    for(const k of [...roles,'surplus','currency','evName','heaterName','kitchenName','washerName'])out[k]=clean(raw?.[k]);
+    for(const k of ['night','day'])out[k]=number(raw?.[k])??'';
+    for(const k of ['start','end']){
+      const h=number(raw?.[k]);
+      out[k]=Number.isInteger(h)&&h>=0&&h<24?h:k==='start'?23:7;
+    }
+    return out;
+  }
+  function mapData(layout,c,hass,demo){
+    const values=roles.map((k,i)=>{
+      if(demo)return [5.4,4.2,1.2,0,2.4,1.5,.9][i];
+      const state=hass?.states?.[c[k]||layout.bindings?.[k+'_power']];
+      const v=number(state?.state), unit=state?.attributes?.unit_of_measurement;
+      if(v===null||!['kW','W'].includes(unit))return null;
+      return Math.max(0,v*(layout.flowInverted?.[k]?-1:1)/(unit==='W'?1000:1));
+    });
+    const total=values[0],used=values.slice(4).reduce((a,b)=>a+(b||0),0);
+    values.push(total===null?null:Math.max(0,total-used));
+    return {values,over:total!==null&&used>total+.001};
+  }
+  function plan(c,hass,demo){
+    const hours=Array.from({length:24},(_,h)=>h);
+    const start=demo?23:c.start,end=demo?7:c.end;
+    const night=h=>start>end?h>=start||h<end:h>=start&&h<end;
+    const prices=hours.map(h=>night(h)?(demo?2.16:number(c.night)):(demo?4.32:number(c.day)));
+    const raw=hass?.states?.[c.surplus]?.attributes?.hourly_kw;
+    const surplus=hours.map(h=>demo?([2,3.6,2.8][h-12]||0):Array.isArray(raw)&&raw.length===24?number(raw[h]):null);
+    let best=null,score=0;
+    for(let h=0;h<=21;h++){
+      const block=surplus.slice(h,h+3);
+      if(!block.every(v=>v>0))continue;
+      const sum=block.reduce((a,b)=>a+b);
+      if(sum>score){best=h;score=sum}
+    }
+    return {prices,surplus,best,night,start};
+  }
+  const css=`
+    .an-ins{container-type:inline-size;grid-column:1/-1;width:100%;min-width:0;background:#09131e;color:#f5f9ff;--panel:#122130;--edge:#293a4a;--soft:#adc1d5;--mint:#60e6c0;--wash:#123133;padding:16px;border-radius:18px;font:15px/1.45 system-ui;box-sizing:border-box}
+    .an-ins.day{background:#f3f4ef;color:#102532;--panel:#fff;--edge:#dce4e6;--soft:#466073;--mint:#00755e;--wash:#e9f8f1}
+    .an-ins:fullscreen{height:100%;overflow:auto;display:grid;align-content:center}
+    .an-ins *{box-sizing:border-box;min-width:0}
+    .an-ins .apf-tools,.an-ins .ir{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;position:static}
+    .an-ins .apf-tools{justify-content:flex-end}
+    .an-ins .apf-tools strong{margin-right:auto;letter-spacing:.08em}
+    .an-ins button{cursor:pointer;border:1px solid var(--edge);color:inherit;background:var(--panel);padding:7px 11px;border-radius:10px}
+    .an-ins .ig{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+    .an-ins .ip{background:var(--panel);border:1px solid var(--edge);border-radius:20px;padding:clamp(12px,2cqw,26px);overflow-wrap:anywhere}
+    .an-ins .it{font-size:clamp(22px,3.2cqw,38px);font-weight:750;letter-spacing:-.04em;margin:14px 0}
+    .an-ins .iv{font-size:clamp(26px,4cqw,46px);font-weight:750;letter-spacing:-.04em}
+    .an-ins .inote{padding:12px;background:var(--wash);color:var(--mint);border-radius:14px;margin-top:15px}
+    .an-ins .il{padding:15px 0;border-bottom:1px solid var(--edge)}
+    .an-ins small{color:var(--soft);font-size:13px}
+    .an-ins svg{display:block;width:100%;margin:12px auto;max-height:380px}
+    .an-ins .ibars{display:flex;align-items:flex-end;gap:1%;height:150px;margin-top:22px;background:repeating-linear-gradient(to top,var(--edge) 0 1px,transparent 1px 33%)}
+    .an-ins .ibars[hidden]{display:none}.an-ins .ibars div{flex:1;border-radius:6px 6px 0 0}
+    .an-ins .ibar{height:6px;border-radius:6px;margin-top:7px}
+    .an-ins details{margin-top:14px}
+    .an-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;padding:12px 0}
+    .an-fields input{display:block;width:100%;box-sizing:border-box;padding:8px;border:1px solid #718399;border-radius:8px;color:inherit;background:transparent}
+    @container(max-width:760px){.an-ins .ig{grid-template-columns:1fr;gap:10px}.an-ins .il{padding:9px 0}}
+  `;
+  function el(p,tag,text='',cls=''){
+    const e=document.createElement(tag);e.textContent=text;e.className=cls;p.append(e);return e;
+  }
+  function row(p,a,b,cls='ir'){
+    const r=el(p,'div','',cls);el(r,'strong',a);el(r,'span',b);return r;
+  }
+  function mapView(layout,c,hass,demo,t,fmt,left,right){
+    const {values:v,over}=mapData(layout,c,hass,demo),total=v[0];
+    const colors=['#fff','#ffc464','#7abaff','#b69bff','#5fe5bf','#ba9cff','#ffc464','#7abaff'];
+    const names=[t[1],t[2],t[3],t[4],c.evName||t[5],c.heaterName||t[6],c.kitchenName||t[7],t[8]];
+    const kw=n=>n==null?'—':fmt(n)+' kW';
+    const balanced=total>0&&v.slice(1,4).every(x=>x!=null)&&Math.abs(v[1]+v[2]+v[3]-total)<.01;
+    const heading=row(left,kw(total),balanced?t[28]+' '+Math.round(100*v[1]/total)+'%':'');
+    heading.firstChild.className='iv';
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 600 310');left.append(svg);
+    function shape(tag,attrs,label=''){
+      const e=document.createElementNS(svg.namespaceURI,tag);
+      for(const [k,val] of Object.entries(attrs))e.setAttribute(k,val);
+      e.textContent=label;svg.append(e);
+    }
+    for(const side of [[1,2,3],[4,5,6,7]]){
+      const input=side[0]===1, x=input?146:454,dir=input?-1:1;
+      if(input&&!balanced)continue;
+      const active=side.filter(i=>v[i]>0);
+      const sum=active.reduce((a,i)=>a+v[i],0);
+      let mid=155-68;
+      active.forEach((i,j)=>{
+        const y=155+(j-(active.length-1)/2)*75,w=136*v[i]/sum;
+        const cy=mid+w/2;mid+=w;
+        shape('path',{d:'M'+x+' '+y+' C'+(input?225:375)+' '+y+' '+(input?225:375)+' '+cy+' 300 '+cy,stroke:colors[i],'stroke-width':w,opacity:.68,fill:'none'});
+        shape('rect',{x:x-3,y:y-w/2,width:6,height:w,fill:colors[i]});
+        const attr={x:x+dir*12,'text-anchor':input?'end':'start',fill:'currentColor','font-size':19};
+        const name=names[i].length>15?names[i].slice(0,14)+'…':names[i];
+        shape('text',{...attr,y:y-4,'font-size':Math.min(19,198/name.length)},name);
+        shape('text',{...attr,y:y+19,'font-weight':700},kw(v[i]));
+      });
+    }
+    shape('rect',{x:297,y:87,width:6,height:136,fill:'white'});
+    shape('text',{x:300,y:73,'text-anchor':'middle',fill:'white','font-size':20},t[1]);
+    if(!total||over){svg.remove();el(left,'div',over?t[11]:kw(total),'inote')}
+    el(right,'strong',t[9]);
+    for(const i of [4,5,6,7].sort((a,b)=>v[b]-v[a])){
+      const item=el(right,'div','','il');
+      const pct=total&&v[i]!=null?Math.round(100*v[i]/total):null;
+      row(item,names[i],kw(v[i])+(pct!=null&&!over?' · '+pct+'%':''));
+      if(pct&&!over)el(item,'div','','ibar').style.cssText='width:'+pct+'%;background:'+colors[i];
+    }
+    el(right,'small',t[10]);
+    el(left,'div',[1,2,3].map(i=>names[i]+' '+kw(v[i])).join(' · '),'inote');
+  }
+  function dayView(c,hass,demo,t,fmt,left,right){
+    const {prices,surplus,best,night,start}=plan(c,hass,demo);
+    const hour=h=>String(h).padStart(2,'0')+':00';
+    const currency=demo?'UAH':c.currency;
+    const max=Math.max(...prices.map(x=>Math.abs(x||0)),.01);
+    el(left,'strong',t[13]);
+    el(left,'div',best===null?'—':hour(best)+' – '+hour(best+3),'iv');
+    if(best!==null)el(left,'small',t[18]+' · '+fmt(Math.max(...surplus.slice(best,best+3)))+' kW');
+    const bars=el(left,'div','','ibars');
+    if(prices.every(v=>v===null))bars.hidden=true;
+    prices.forEach((v,i)=>{
+      const bar=el(bars,'div');
+      const solar=best!==null&&i>=best&&i<best+3;
+      bar.style.background=solar?'#eba32a':night(i)?'#00846b':'#abc6c0';
+      bar.style.height=v===null?'0':Math.max(3,Math.abs(v)*95/max)+'%';
+      bar.title=hour(i)+' · '+(v===null?'—':fmt(v)+' '+currency+'/kWh');
+    });
+    const axis=el(left,'div','','ir');
+    for(let h=0;h<=24;h+=4)el(axis,'small',String(h).padStart(2,'0'));
+    const cost=n=>n==null?'—':fmt(n)+' '+currency+'/kWh';
+    el(left,'div',t[14]+' '+cost(prices.find((_,h)=>night(h)))+' · '+t[15]+' '+cost(prices.find((_,h)=>!night(h))),'inote');
+    el(right,'strong',t[16]);
+    const jobs=[];
+    if(best!==null){
+      jobs.push([hour(best),c.heaterName||t[6],t[18]]);
+      jobs.push([hour(best+1).replace(':00',':30'),c.washerName||t[17],t[13]]);
+    }
+    if(prices[start]!=null&&prices.some(v=>v!=null&&v>prices[start]))jobs.push([hour(start),c.evName||t[5],t[14]]);
+    for(const [time,name,why] of jobs.sort()){
+      const item=el(right,'div','','il');row(item,time,name);el(item,'small',why);
+    }
+    if(!jobs.length)el(right,'div',t[24],'il');
+    el(right,'div',t[19],'inote');
+  }
+  function editor(template,raw,lang,save){
+    const t=labels(lang),c=normalize(raw),box=document.createElement('details');
+    el(box,'summary',t[20]);
+    const fields=el(box,'div','','an-fields');
+    const list=template==='smart_day'?
+      [['surplus',21],['currency',22],['night',14],['day',15],['start',25],['end',26],['heaterName',6],['washerName',17],['evName',5]]:
+      [...roles.map((k,i)=>[k,i+1]),['evName',5],['heaterName',6],['kitchenName',7]];
+    for(const [key,idx] of list){
+      const label=el(fields,'label',t[idx]+(key.endsWith('Name')?' · '+t[27]:''));
+      const input=el(label,'input');
+      if(['start','end','day','night'].includes(key)){
+        input.type='number';input.step='any';
+        if(key==='start'||key==='end'){input.min=0;input.max=23;input.step=1}
+      }else input.placeholder=key==='currency'?'UAH':key.endsWith('Name')?t[idx]:'sensor.'+key;
+      input.value=c[key];input.maxLength=120;
+      input.onchange=()=>{if(input.reportValidity()){c[key]=input.value;save(normalize(c))}};
+      if(key==='surplus')el(label,'small','hourly_kw · 24 × kW');
+      label.style.display='grid';label.style.gap='4px';label.style.marginBottom='8px';
+    }
+    return box;
+  }
+  function render(layout,{uk=false,demo=false,hass=null,change=null}={}){
+    const day=layout.template==='smart_day',lang=change?document.documentElement.lang.split('-')[0]:uk?'uk':'en';
+    const t=labels(lang),fmt=v=>v.toLocaleString(lang,{maximumFractionDigits:2});
+    const card=document.createElement('div');card.className='an-ins'+(day?' day':'');
+    el(card,'style',css);
+    const tools=el(card,'div','','apf-tools');
+    el(tools,'strong',day?'ANMA Smart Day':'ANMA Energy Map');
+    if(demo)el(tools,'small',t[23]);
+    const full=el(tools,'button','⛶','apf-expand');full.type='button';
+    full.onclick=()=>document.fullscreenElement?document.exitFullscreen():card.requestFullscreen();
+    el(card,'div',t[day?12:0],'it');
+    const grid=el(card,'div','','ig');
+    const draw=()=>{
+      grid.replaceChildren();
+      const left=el(grid,'div','','ip'),right=el(grid,'div','','ip');
+      const c=normalize(layout.powerFlow?.insights);
+      if(day)dayView(c,hass,demo,t,fmt,left,right);
+      else mapView(layout,c,hass,demo,t,fmt,left,right);
+    };
+    draw();
+    if(change)card.append(editor(layout.template,layout.powerFlow?.insights,lang,next=>{
+      layout.powerFlow.insights=next;change(false);draw();
+    }));
+    card.refresh=next=>{hass=next;draw()};
+    return card;
+  }
+  function update(host,layout,options){
+    const key=JSON.stringify([layout.template,layout.powerFlow?.insights,layout.bindings,layout.flowInverted,options.uk]);
+    let card=host.firstElementChild;
+    if(card?.insightKey===key)card.refresh(options.hass);
+    else{card=render(layout,options);card.insightKey=key;host.replaceChildren(card)}
+    return card;
+  }
+  const api={normalize,render,editor,update,mapData,plan};
+  root.AnmaInsights=api;
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
+})(typeof window!=='undefined'?window:globalThis);
+
 /* ANMA Power Flow: shared studio and Home Assistant renderer. */
 (function(root){
   'use strict';
   const Deye=root.AnmaDeyeBridge||(typeof require==='function'?require('./deye-bridge.js'):null);
+  const Insights=root.AnmaInsights||(typeof require==='function'?require('./insights.js'):null);
+  const isInsight=key=>key==='energy_map'||key==='smart_day';
   const Advisor=root.AnmaAdvisor||(typeof require==='function'?require('./advisor.js'):null);
   const Station=root.AnmaEnergyStation||(typeof require==='function'?require('./energy-station.js'):null);
   const Cloud=root.AnmaCloudFlow||(typeof require==='function'?require('./cloud-flow.js'):null);
@@ -5505,7 +5753,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
     raw=raw&&typeof raw==='object'?raw:{};
     const cloud=Cloud.normalize(raw.cloud);
     const unit=(v,i,prefix)=>({...iconConfig(v),chargeSource:['solar','grid','mixed','sensor'].includes(v?.chargeSource)?v.chargeSource:'sensor',chargeSourceEntity:text(v?.chargeSourceEntity),backgroundOpacity:opacity(v?.backgroundOpacity),capacityKw:rating(v?.capacityKw),name:text(v?.name)||`${prefix} ${i+1}`,image:image(v?.image),imageOpacity:v?.imageOpacity!=null&&Number.isFinite(Number(v.imageOpacity))?Math.max(0,Math.min(100,Number(v.imageOpacity))):25,power:powerValue(v?.power),soc:text(v?.soc),voltage:text(v?.voltage),temperature:text(v?.temperature),mppts:Array.isArray(v?.mppts)?v.mppts.slice(0,2).map(x=>({name:text(x?.name),power:powerValue(x?.power)})):[]});
-    return {deye:Deye.normalize(raw.deye),backdrop:['default','plaster','wood','cabinet','custom'].includes(raw.backdrop)?raw.backdrop:(raw.background?.image?'custom':'default'),panelOpacity:opacity(raw.panelOpacity,80),evName:text(raw.evName),cloud,advisor:Advisor.normalize(raw.advisor),station:Station.normalize(raw.station),nodeAppearance:Object.fromEntries(['grid','load','nonBackup','ev','solar','battery'].map(k=>[k,appearance(raw.nodeAppearance?.[k])])),background:raw.background&&typeof raw.background==='object'?background(raw.background):null,gridCapacityKw:rating(raw.gridCapacityKw),fit:raw.fit!==false,gridStatus:text(raw.gridStatus),gridOn:text(raw.gridOn)||'on,connected,online,1',gridOff:text(raw.gridOff)||'off,disconnected,offline,0',inverterStatus:text(raw.inverterStatus),inverterOn:text(raw.inverterOn)||'on,running,normal,online',inverterOff:text(raw.inverterOff)||'off,standby,offline',inverterFault:text(raw.inverterFault)||'error,fault,alarm',nonBackup:powerValue(raw.nonBackup),backupName:text(raw.backupName)||'EPS / Backup',nonBackupName:text(raw.nonBackupName)||'Grid / Non-backup',mode:['auto','day','night'].includes(raw.mode)?raw.mode:'auto',profile:['auto','desktop','tablet','mobile'].includes(raw.profile)?raw.profile:'auto',hideDetails:raw.hideDetails!==false,showEv:raw.showEv!==false,showNonBackup:raw.showNonBackup!==false,invertGrid:raw.invertGrid===true,invertBattery:raw.invertBattery===true,inverter:unit(raw.inverter,0,'Inverter'),batteries:(Array.isArray(raw.batteries)?raw.batteries:[{},{}]).slice(0,5).map((v,i)=>unit(v,i,'Battery')),strings:(Array.isArray(raw.strings)?raw.strings:Array.from({length:10},()=>({}))).slice(0,10).map((v,i)=>unit(v,i,'PV')),grid:powerValue(raw.grid),load:powerValue(raw.load),ev:powerValue(raw.ev)};
+    return {deye:Deye.normalize(raw.deye),backdrop:['default','plaster','wood','cabinet','custom'].includes(raw.backdrop)?raw.backdrop:(raw.background?.image?'custom':'default'),panelOpacity:opacity(raw.panelOpacity,80),evName:text(raw.evName),cloud,...(raw.insights?{insights:Insights.normalize(raw.insights)}:{}),advisor:Advisor.normalize(raw.advisor),station:Station.normalize(raw.station),nodeAppearance:Object.fromEntries(['grid','load','nonBackup','ev','solar','battery'].map(k=>[k,appearance(raw.nodeAppearance?.[k])])),background:raw.background&&typeof raw.background==='object'?background(raw.background):null,gridCapacityKw:rating(raw.gridCapacityKw),fit:raw.fit!==false,gridStatus:text(raw.gridStatus),gridOn:text(raw.gridOn)||'on,connected,online,1',gridOff:text(raw.gridOff)||'off,disconnected,offline,0',inverterStatus:text(raw.inverterStatus),inverterOn:text(raw.inverterOn)||'on,running,normal,online',inverterOff:text(raw.inverterOff)||'off,standby,offline',inverterFault:text(raw.inverterFault)||'error,fault,alarm',nonBackup:powerValue(raw.nonBackup),backupName:text(raw.backupName)||'EPS / Backup',nonBackupName:text(raw.nonBackupName)||'Grid / Non-backup',mode:['auto','day','night'].includes(raw.mode)?raw.mode:'auto',profile:['auto','desktop','tablet','mobile'].includes(raw.profile)?raw.profile:'auto',hideDetails:raw.hideDetails!==false,showEv:raw.showEv!==false,showNonBackup:raw.showNonBackup!==false,invertGrid:raw.invertGrid===true,invertBattery:raw.invertBattery===true,inverter:unit(raw.inverter,0,'Inverter'),batteries:(Array.isArray(raw.batteries)?raw.batteries:[{},{}]).slice(0,5).map((v,i)=>unit(v,i,'Battery')),strings:(Array.isArray(raw.strings)?raw.strings:Array.from({length:10},()=>({}))).slice(0,10).map((v,i)=>unit(v,i,'PV')),grid:powerValue(raw.grid),load:powerValue(raw.load),ev:powerValue(raw.ev)};
   }
   const css=`
   .apf{--pf-bg:#101b25;--pf-panel:#15232f;--pf-ink:#eef5fa;--pf-muted:#9eb1c0;container-type:inline-size;container-name:powerflow;position:relative;isolation:isolate;box-sizing:border-box;width:100%;min-width:0;border:1px solid #334655;border-radius:18px;background:var(--pf-bg);color:var(--pf-ink);padding:16px;overflow:hidden;font:14px system-ui,sans-serif;grid-column:1/-1;display:flex;flex-direction:column;gap:10px}
@@ -5540,6 +5788,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
   @media(max-height:500px){.apf-body .apf-core{flex:2.8}.apf-body .apf-solar,.apf-body .apf-batteries{flex:1}.apf-solar{grid-template-columns:repeat(var(--total),minmax(0,1fr))}.apf{padding:8px;gap:5px}.apf-head h2{font-size:14px}.apf-kicker,.apf-icon,.apf-node img,.apf-detail,.apf-energy,.apf-charge{display:none!important}.apf-body{gap:4px}.apf-core{row-gap:8px}.apf-node{gap:1px!important;padding:3px!important}.apf-node b{font-size:16px}.apf-node .apf-name{font-size:9px;line-height:12px}.apf-node .apf-state{font-size:8px!important;line-height:10px}.apf-caption{font-size:8px}}
   `;
   function render(layout,{uk=false,demo=false,hass=null,change=null}={}){
+    if(isInsight(layout.template))return Insights.render(layout,{uk,demo,hass,change});
     if(layout.template==='advisor')return Advisor.render(layout,{uk,demo,hass,change});
     if(layout.template==='energy_station')return Station.render(layout,{uk,demo,hass,change});
     if(layout.template==='cloud_flow')return Cloud.render(layout,{uk,demo,hass,change,normalizePower:normalize});
@@ -5795,6 +6044,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
   }
   // Keep live nodes (and their animation timelines) across HA state updates.
   function update(host,layout,options={}){
+    if(isInsight(layout.template))return Insights.update(host,layout,options);
     if(layout.template==='advisor')return Advisor.update(host,layout,options);
     if(layout.template==='energy_station')return Station.update(host,layout,options);
     if(layout.template==='cloud_flow')return Cloud.update(host,layout,{...options,normalizePower:normalize});
@@ -5822,6 +6072,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
   }
   function editor(raw,uk,onchange,{getStates=()=>null,legacyBackground=null,template=null,demoPreview=false,showEntityImport=true,systemName=''}={}){
     if((!template||template==='power_flow')&&root.customElements?.get('anma-deye-lcd'))return Deye.editor(raw,uk,onchange,{getStates});
+    if(isInsight(template))return Insights.editor(template,raw?.insights,uk?'uk':'en',insights=>onchange({...normalize(raw),insights},false));
     if(template==='advisor')return Advisor.editor(raw?.advisor,uk,advisor=>onchange({...normalize(raw),advisor},false),getStates);
     if(template==='energy_station')return Station.editor(raw?.station,uk,(station,redraw)=>onchange({...normalize(raw),station},redraw),{getStates});
     const c=normalize(raw),n=(tag,txt)=>{const e=document.createElement(tag);if(txt)e.textContent=txt;return e;},tr=(en,ua)=>uk?ua:en;
@@ -5866,7 +6117,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
       const section=(en,ua)=>{const el=n('fieldset');el.append(n('legend',tr(en,ua)));form.append(el);return el;};
       const toggle=(parent,en,ua,obj,key)=>{const label=n('label',tr(en,ua)),input=n('input');input.type='checkbox';input.checked=obj[key];input.onchange=()=>{obj[key]=input.checked;commit();};label.append(input);parent.append(label);};
       const alarm=section('Ukraine Alarm · air alerts','Ukraine Alarm · повітряні тривоги');
-      toggle(alarm,'Show alert strip','Показувати смужку тривоги',c.cloud,'showAirAlert');
+      toggle(alarm,'Show alert icon above the house','Показувати значок тривоги над будинком',c.cloud,'showAirAlert');
       alarm.append(n('small',tr('Home Assistant → Developer Tools → States. Select Air and optional levels for the same area. Follow official alerts.','Home Assistant → Інструменти розробника → Стани. Виберіть Air і за бажанням обидва рівні одного регіону. Стежте за офіційними оповіщеннями.')));
       const sensors=n('datalist');
       sensors.id='cf-air-'+Math.random().toString(36).slice(2);
@@ -5995,6 +6246,237 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
   const api={normalize,render,update,editor,utilization,flowDuration,nixieFormat,solarRows};root.AnmaPowerFlow=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
 
+// Shared by the studio and the self-contained Lovelace card.
+(() => {
+  const words = {
+    uk:'Сонце|Батарея|Дім|Мережа|Зараз|Дім на резерві|Сонце покриває споживання|Заряд|Розряд|Імпорт|Експорт|Сьогодні|Без мережі|Додати показник|Історія|Мережа доступна|Резерв|Налаштування показників|Немає даних|Пік|Графік|Шкала|Кільце|Ємність|До резерву|До повного заряду|Прогноз|Навантаження',
+    en:'Solar|Battery|Home|Grid|Live|On backup|Solar covers demand|Charging|Discharging|Import|Export|Today|Grid outage|Add metric|History|Grid available|Reserve|Metric settings|No data|Peak|Chart|Bar|Ring|Capacity|To reserve|Until full|Forecast|Load',
+    ru:'Солнце|Батарея|Дом|Сеть|Сейчас|Дом на резерве|Солнце покрывает расход|Заряд|Разряд|Импорт|Экспорт|Сегодня|Без сети|Добавить показатель|История|Сеть доступна|Резерв|Настройки показателей|Нет данных|Пик|График|Шкала|Кольцо|Ёмкость|До резерва|До полного заряда|Прогноз|Нагрузка',
+    de:'Solar|Akku|Haus|Netz|Aktuell|Ersatzstrom|Solar deckt den Bedarf|Laden|Entladen|Bezug|Einspeisung|Heute|Netzausfall|Messwert hinzufügen|Verlauf|Netz verfügbar|Reserve|Anzeigeoptionen|Keine Daten|Spitze|Kurve|Balken|Ring|Kapazität|Bis zur Reserve|Bis voll|Prognose|Last',
+    es:'Solar|Batería|Casa|Red|Ahora|En respaldo|El sol cubre la demanda|Carga|Descarga|Importación|Exportación|Hoy|Sin red|Añadir indicador|Historial|Red disponible|Reserva|Ajustes de indicadores|Sin datos|Pico|Curva|Barra|Anillo|Capacidad|Hasta la reserva|Hasta completar|Previsión|Consumo',
+    it:'Solare|Batteria|Casa|Rete|Ora|Alimentazione di riserva|Il solare copre i consumi|Carica|Scarica|Prelievo|Immissione|Oggi|Senza rete|Aggiungi indicatore|Storico|Rete disponibile|Riserva|Impostazioni indicatori|Dati assenti|Picco|Grafico|Barra|Anello|Capacità|Alla riserva|Alla carica completa|Previsione|Carico',
+    fr:'Solaire|Batterie|Maison|Réseau|En direct|Sur secours|Le solaire couvre les besoins|Charge|Décharge|Import|Injection|Aujourd’hui|Hors réseau|Ajouter un indicateur|Historique|Réseau disponible|Réserve|Réglages des indicateurs|Aucune donnée|Pic|Courbe|Barre|Anneau|Capacité|Avant réserve|Avant charge complète|Prévision|Charge',
+    pl:'Słońce|Akumulator|Dom|Sieć|Teraz|Zasilanie awaryjne|Słońce pokrywa zużycie|Ładowanie|Rozładowanie|Pobór|Oddawanie|Dzisiaj|Bez sieci|Dodaj wskaźnik|Historia|Sieć dostępna|Rezerwa|Ustawienia wskaźników|Brak danych|Szczyt|Wykres|Pasek|Pierścień|Pojemność|Do rezerwy|Do pełna|Prognoza|Obciążenie'
+  };
+  const labels = lang => (words[lang] || words.en).split('|');
+  const css = `
+  .ac-live{container-type:inline-size;container-name:metrics;min-width:0}
+  .ac-live .db-compact-group-grid{grid-template-columns:repeat(var(--ac-cols),minmax(0,1fr))!important}
+  .ac-live .db-compact-group-head{flex-wrap:wrap;gap:8px}
+  .ac-live .db-compact-group-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  .ac-live .ac-tile .db-widget-head b{color:var(--tone)!important}
+  .ac-live .ac-read summary b{font-size:clamp(20px,4cqw,34px)!important}
+  .ac-live .ac-status strong{font-size:18px!important}
+  .ac-foot{font-size:14px;line-height:1.6;border-top:1px solid #8899aa33;padding-top:10px}
+  @container metrics (max-width:400px){
+    .ac-live .db-compact-group-grid{gap:6px}
+    .ac-live .ac-read small{font-size:11px}
+    .ac-live .db-compact-card.ac-tile{padding:8px}
+  }
+  .ac-status{border-left:3px solid var(--signal);padding:6px 12px;flex:1 1 170px;overflow-wrap:anywhere}
+  .ac-status strong,.ac-status small,.ac-read small{display:block;line-height:1.45}
+  .ac-status small,.ac-read small{opacity:.8;font-size:13px}
+  .ac-live .db-compact-card.ac-tile{min-width:0;min-height:0;height:auto;display:flex;flex-direction:column;gap:8px;padding:clamp(10px,2cqw,20px);overflow-wrap:anywhere}
+  .ac-tile>.db-metric-value,.ac-tile>.db-meter,.ac-tile>p{display:none!important}
+  .ac-tile .db-widget-head b{color:var(--tone);font-size:clamp(13px,2cqw,17px)}
+  .ac-read{width:100%;margin-top:auto}
+  .ac-read summary{list-style:none;cursor:pointer}
+  .ac-read b{font-size:clamp(20px,4cqw,34px);letter-spacing:-.04em}
+  .ac-read svg{display:block;width:100%;height:42px;color:var(--tone);margin:8px 0}
+  .ac-read meter{width:100%;accent-color:var(--tone)}
+  .ac-options{padding:8px 0;font-size:14px}
+  .ac-options label{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
+  .ac-options :is(input,select){min-width:0;width:160px;max-width:100%}
+  @container metrics (max-width:890px){.ac-live .db-compact-group-grid{grid-template-columns:repeat(min(2,var(--ac-cols)),minmax(0,1fr))!important}}
+  @container metrics (max-width:215px){.ac-live .db-compact-group-grid{grid-template-columns:1fr!important}}
+  `;
+  function node(parent,tag,txt='',cls=''){
+    const el=document.createElement(tag);
+    el.className=cls;
+    el.textContent=txt;
+    parent.append(el);
+    return el;
+  }
+  function settings(parent,l,lang,save){
+    const t=labels(lang), cfg=l.widgetConfigs?.compact_group||{};
+    const box=node(parent,'details','','ac-options');
+    box.onclick=e=>e.stopPropagation();
+    node(box,'summary',t[17]);
+    for(const [key,title,options] of [
+      ['period',t[14],{15:'15 min',60:'60 min',360:'6 h',1440:'24 h'}],
+      ['plot',t[20],{line:t[20],bar:t[21],ring:t[22]}],
+      ['online',t[15]+' (on)','binary_sensor.'],
+      ['forecast',t[26]+' (kWh)','sensor.'],
+      ['capacity',t[23]+' (kWh)','number'],['reserve',t[16]+' (%)','number']
+    ]){
+      const label=node(box,'label',title);
+      const input=node(label,typeof options==='object'?'select':'input');
+      if(input.tagName==='SELECT'){
+        for(const [v,name] of Object.entries(options)) node(input,'option',name).value=v;
+      }else if(options==='number'){
+        input.type='number';input.min=0;input.step='any';
+        if(key==='reserve') input.max=100;
+      }else input.placeholder=options;
+      input.value=cfg[key]??({period:60,plot:'line'}[key]??'');
+      input.onchange=()=>{if(input.reportValidity())save({[key]:input.value.trim()})};
+    }
+    return box;
+  }
+  const cache=new WeakMap();
+  function sample(state){
+    if(!state?.state?.trim()||!Number.isFinite(+state.state))return null;
+    let unit=state.attributes?.unit_of_measurement||'', v=+state.state;
+    if(unit==='W'||unit==='Wh'){v/=1000;unit='k'+unit}
+    return {v,unit};
+  }
+  function history(group,hass,ids,period){
+    const key=JSON.stringify([period,ids]);
+    let data=cache.get(group);
+    if(data?.key!==key){
+      data={key,at:0,points:{}};cache.set(group,data);
+    }
+    const now=Date.now(),start=now-period*60000;
+    if(hass?.callApi && ids.length && now-data.at>=60000){
+      data.at=now;
+      const url='history/period/'+new Date(start).toISOString()+'?filter_entity_id='+encodeURIComponent(ids.join(','));
+      Promise.resolve().then(()=>hass.callApi('GET',url)).then(rows=>{
+        if(cache.get(group)!==data||!Array.isArray(rows))return;
+        for(const row of rows){
+          const id=row[0]?.entity_id;
+          if(!ids.includes(id))continue;
+          data.points[id]=row.map(s=>({...sample(s),time:Date.parse(s.last_changed||s.last_updated)}));
+        }
+        data.refresh?.();
+      }).catch(()=>{}); // Recorder may be disabled. Keep the current readings.
+    }
+    return data;
+  }
+  function graph(parent,points){
+    if(points.length<2)return;
+    const low=Math.min(...points),high=Math.max(...points);
+    const path=points.map((v,i)=>(i?'L':'M')+(100*i/(points.length-1)).toFixed(2)+' '+(high===low?20:36-32*(v-low)/(high-low)).toFixed(2)).join('');
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 100 40');
+    svg.setAttribute('preserveAspectRatio','none');
+    svg.setAttribute('aria-hidden','true');
+    svg.innerHTML='<path d="'+path+' L100 40H0Z" fill="currentColor" opacity=".13"/><path d="'+path+'" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" fill="none"/>';
+    parent.append(svg);
+  }
+  function render(group,l,{lang,demo=false,outage=false,hass}){
+    if(!group||l.template!=='compact')return;
+    const t=labels(lang), c=l.widgetConfigs?.compact_group||{}, b=l.bindings||{};
+    const period=Number(c.period)||60;
+    const fmt=n=>n.toLocaleString(lang,{maximumFractionDigits:2});
+    const keys={solar:'solar_power',battery:'battery_soc',load:'load_power',grid:'grid_power',generator:'generator_power',ev:'ev_power'};
+    const tiles=[...group.querySelectorAll('.db-compact-card')].filter(el=>el.querySelector('.db-metric-value')).map(el=>{
+      const w=el.dataset.widgetRole, role=w.replace(/_\d+$/,''),cfg=l.widgetConfigs?.[w]||{};
+      const id=cfg.items?.[0]?.sensor||b[keys[role]];
+      return {el,role,cfg,id,w};
+    });
+    const ids=[...new Set(tiles.map(x=>x.id).filter(id=>/^sensor\.\w+$/.test(id)))];
+    const data=history(group,hass,ids,period);
+    const offline=demo?outage:!!c.online&&hass?.states?.[c.online]?.state==='off';
+    const values=offline?[.4,62,1.2,0,.8]:[4.8,76,2.4,-.8,-1.6];
+    function read(key,unit,example){
+      const s=sample(hass?.states?.[b[key]]);
+      return demo?example:s?.unit===unit?s.v:null;
+    }
+    const power=(role,v)=>v!=null&&l.flowInverted?.[role]&&!demo?-v:v;
+    const bp=power('battery',read('battery_power','kW',values[4]));
+    const gp=power('grid',read('grid_power','kW',values[3]));
+    const solar=read('solar_power','kW',values[0]), load=read('load_power','kW',values[2]);
+    const soc=read('battery_soc','%',values[1]);
+    const daily=read('solar_daily_energy','kWh',18.6);
+    const capacity=demo?10:+c.capacity, reserve=demo?20:c.reserve;
+    const forecast=sample(hass?.states?.[c.forecast]);
+    const plan=demo?24:forecast?.unit==='kWh'?forecast.v:null;
+    const stat=[];
+    if(bp)stat.push(t[bp>0?8:7]+' '+fmt(Math.abs(bp))+' kW');
+    if(gp&&!offline)stat.push(t[gp>0?9:10]+' '+fmt(Math.abs(gp))+' kW');
+    const head=group.querySelector('.db-compact-group-head>div');
+    if(!head)return;
+    if(!group.classList.contains('ac-live')){
+      group.classList.add('ac-live');
+      node(group,'style',css);
+      head.classList.add('ac-status');
+      const add=group.querySelector('.db-compact-group-actions button');
+      if(add)add.textContent=add.title='+ '+t[13];
+    }
+    group.style.setProperty('--ac-cols',String(Number(c.gridColumns)||4));
+    head.style.setProperty('--signal',offline?'#ffa744':'#36cd93');
+    head.replaceChildren();
+    const title=offline?t[5]:load>0&&solar>=load&&gp!=null&&gp<=0&&bp!=null&&bp<=0?t[6]:t[4];
+    node(head,'strong',[c.title,title].filter(Boolean).join(' · '));
+    node(head,'small',stat.join(' · ')|| (ids.length&&!demo&&!hass?ids.join(' · '):''));
+    const footer=group.querySelector('.ac-foot')||node(group,'div','','ac-foot');
+    const info=[];
+    if(bp&&capacity>0&&soc!=null&&soc>=0&&soc<=100&&(bp<0||reserve!=null&&reserve!=='')){
+      const minutes=Math.max(0,Math.round(capacity*(bp>0?soc-reserve:100-soc)*.6/Math.abs(bp)));
+      info.push(t[bp>0?24:25]+' ≈ '+Math.floor(minutes/60)+' h '+minutes%60+' min');
+    }
+    if(daily!=null&&plan>0)info.push(t[26]+' '+fmt(daily)+' / '+fmt(plan)+' kWh');
+    if(load!=null&&l.ratedPower>0)info.push(t[27]+' '+fmt(load*100000/l.ratedPower)+'%');
+    footer.textContent=info.join('   ·   ');
+    footer.hidden=!info.length;
+    function paint(){
+      tiles.forEach(({el,role,cfg,id,w})=>{
+        const i=Object.keys(keys).indexOf(role);
+        const state=demo&&i>=0&&i<4?{v:values[i],unit:i===1?'%':'kW'}:sample(hass?.states?.[id]);
+        if(state&&state.unit==='kW'&&w===role&&id===b[keys[role]])state.v=power(role,state.v);
+        const v=state?.v,unit=state?.unit||'';
+        const tone=l.flowColors?.[role]||cfg.accent||'#38bdf8';
+        el.classList.add('ac-tile');
+        el.style.setProperty('--tone',tone);
+        if(!cfg.title&&i>=0&&i<4)el.querySelector('.db-widget-head b').textContent=t[i];
+        const box=el.querySelector('.ac-read')||node(el,'details','','ac-read');
+        box.onclick=e=>e.stopPropagation();
+        const desc=[];
+        if(w===role&&(!cfg.items?.[0]?.sensor||id===b[keys[role]]||demo)){
+          const day=i===0?daily:i===2?read('load_daily_energy','kWh',12.4):null;
+          if(day!=null)desc.push(t[11]+' '+fmt(day)+' kWh');
+          if(i===1&&bp)desc.push(t[bp>0?8:7]+' '+fmt(Math.abs(bp))+' kW');
+          if(i===3){
+            if(offline)desc.push(t[12]);
+            else{
+              if(gp)desc.push(t[gp>0?9:10]);
+              const volts=read('grid_voltage','V',231), hz=read('grid_frequency','Hz',50);
+              if(volts!=null)desc.push(fmt(volts)+' V');
+              if(hz!=null)desc.push(fmt(hz)+' Hz');
+            }
+          }
+        }
+        const start=Date.now()-period*60000;
+        const series=(data.points[id]||[]).filter(s=>s.unit===unit&&s.time>=start).map(s=>unit==='kW'&&w===role&&id===b[keys[role]]?power(role,s.v):s.v);
+        if(demo&&state)for(let n=0;n<40;n++)series.push(v*(.8+.005*n+.06*Math.sin(n*.6+i)));
+        if(state)series.push(v);
+        const stride=Math.max(1,Math.ceil(series.length/120));
+        const points=series.filter((_,n)=>(series.length-1-n)%stride===0);
+        const signature=JSON.stringify([desc,points,unit,period,c.plot,id,l.ratedPower,lang]);
+        if(box.dataset.signature===signature)return;
+        box.dataset.signature=signature;
+        box.replaceChildren();
+        const summary=node(box,'summary');
+        node(summary,'b',state?fmt(v):'—');
+        summary.append(' '+unit);
+        node(summary,'small',desc.join(' · ')||(state?'':t[18]));
+        const max=unit==='%'?100:unit==='kW'?l.ratedPower/1000:0;
+        if(state&&max>0&&['ring','bar'].includes(c.plot)){
+          const ratio=Math.min(100,Math.abs(v)*100/max);
+          const indicator=node(summary,'div');
+          indicator.style.cssText=c.plot==='ring'?
+            'width:42px;height:42px;border-radius:50%;mask:radial-gradient(transparent 48%,black 50%);background:conic-gradient(var(--tone) '+ratio+'%,#8997aa33 0)':
+            'height:6px;margin:16px 0;border-radius:8px;background:linear-gradient(90deg,var(--tone) '+ratio+'%,#8997aa33 0)';
+        }else graph(summary,points);
+        if(points.length>1)node(summary,'small',period+' min · '+t[19]+' '+fmt(series.reduce((a,b)=>Math.abs(a)>Math.abs(b)?a:b))+' '+unit);
+        node(box,'small',id||'—');
+      });
+    }
+    data.refresh=paint;
+    paint();
+  }
+  window.AnmaCompact={render,settings,labels};
+})();
+
 /* Pure layout model. Catalog ratings are never treated as live measurements. */
 (function (root) {
   'use strict';
@@ -6029,6 +6511,8 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
     energy_station: ['power_flow'],
     overview: ['flow', 'solar', 'battery', 'load', 'grid', 'weather', 'chart'],
     compact: ['solar', 'battery', 'load', 'grid'],
+    energy_map: ['power_flow'],
+    smart_day: ['power_flow'],
     advisor: ['power_flow'],
     full: ['flow', 'solar', 'battery', 'load', 'grid', 'weather', 'solar_forecast', 'chart']
   };
@@ -6674,6 +7158,14 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
             showPv: cfg.showPv !== false,
             subFields: Math.min(6, Math.max(1, Number(cfg.subFields) || 1)),
             subLayout: ['auto', 'row', 'col', 'grid'].includes(cfg.subLayout) ? cfg.subLayout : 'auto',
+            ...(w==='compact_group' ? {
+              period: [15,60,360,1440].includes(+cfg.period)?+cfg.period:60,
+              plot: ['line','ring','bar'].includes(cfg.plot)?cfg.plot:'line',
+              online: /^binary_sensor\.\w+$/.test(cfg.online)?String(cfg.online):'',
+              forecast: /^sensor\.\w+$/.test(cfg.forecast)?String(cfg.forecast):'',
+              capacity: +cfg.capacity>0&&Number.isFinite(+cfg.capacity)?+cfg.capacity:'',
+              reserve: cfg.reserve!=null&&cfg.reserve!==''&&+cfg.reserve>=0&&+cfg.reserve<=100?+cfg.reserve:''
+            } : {}),
             gridColumns: Number(cfg.gridColumns) >= 1 && Number(cfg.gridColumns) <= 7 ? Number(cfg.gridColumns) : undefined,
             autoFit: !!cfg.autoFit,
             customWidth: Number(cfg.customWidth) >= 200 && Number(cfg.customWidth) <= 1800 ? Number(cfg.customWidth) : null,
@@ -6984,7 +7476,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
     const lines = [];
 
     const exportLayout = JSON.parse(JSON.stringify(l));
-    const cardType='custom:anma-card';
+    const cardTypeLine='type: custom:anma-card';
     const metricWidgets = (exportLayout.widgets || []).filter(w => {
       const bRole = typeof w === 'string' ? w.replace(/_\d+$/, '') : '';
       return ['solar', 'battery', 'load', 'grid', 'generator', 'ev', 'metric'].includes(bRole);
@@ -7014,7 +7506,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
     });
 
     if (target === 'custom_card' || target === 'card') {
-      return 'type: '+cardType+'\nlayout: ' + JSON.stringify(exportLayout);
+      return cardTypeLine+'\nlayout: ' + JSON.stringify(exportLayout);
     }
 
     if (target === 'dashboard') {
@@ -7050,7 +7542,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
       lines.push('    icon: "mdi:solar-power-variant"');
       lines.push('    panel: true # Full-width viewport without horizontal padding limits');
       lines.push('    cards:');
-      lines.push('      - type: '+cardType);
+      lines.push('      - '+cardTypeLine);
       lines.push('        layout: ' + JSON.stringify(exportLayout));
       return lines.join('\n');
     }
@@ -7081,7 +7573,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
       return lines.join('\n');
     }
 
-    return 'type: '+cardType+'\nlayout: ' + JSON.stringify(exportLayout);
+    return cardTypeLine+'\nlayout: ' + JSON.stringify(exportLayout);
   }
 
   async function prepareBackground(file) {
@@ -7873,7 +8365,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
 (() => {
   'use strict';
 
-  const CARD_VERSION = '0.13.1';
+  const CARD_VERSION = '0.14.0';
   const EN = {
     'Стан системи':'System status', 'Помилки':'Errors', 'Стан АКБ':'Battery status', 'Електромобіль — потужність':'EV — power', 'Генератор — потужність':'Generator — power', 'Мова картки': 'Card language', 'Сонце': 'Solar', 'Дім': 'Home', 'Самоспоживання': 'Self-consumption', 'АКБ': 'Battery', 'Прогноз на 7 днів': '7-day forecast', 'Середньодобово': 'Daily average', 'Найкращий день': 'Best day', 'Мікроінвертор': 'Microinverter', 'MPPT МАТРИЦЯ': 'MPPT MATRIX', '✓ Оптимально': '✓ Optimal', 'Автоматично (Home Assistant)': 'Automatic (Home Assistant)',
     'Імпортувати макет ANMA / Import ANMA layout (.json)': 'Import ANMA layout (.json)',
@@ -9737,6 +10229,10 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
           }
         });
       });
+      if(this._layout?.template==='compact'){
+        shadow.querySelectorAll('.db-compact-group').forEach(group=>
+          window.AnmaCompact.render(group,this._layout,{lang:languageOf(this._layout,this._hass),hass:this._hass}));
+      }
       const micro = (this._layout?.devices || []).find(d => d.category === 'microinverters');
       let total = 0, complete = !!micro?.mpptChannels?.length;
       (micro?.mpptChannels || []).forEach((ch,idx) => {
@@ -10751,7 +11247,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
       nav.replaceChildren();
       this._node('option', uk ? 'Загальні · мова, імпорт, фото' : 'General · language, import, photo', nav).value = 'general';
       if(layout.template!=='cloud_flow')this._node('option', uk ? '🧱 Віджети та розмітка' : '🧱 Widgets & Layout', nav).value = 'widgets';
-      this._node('option', ['cloud_flow','energy_station','advisor'].includes(layout.template)?'⚡ '+({cloud_flow:'Cloud Flow',energy_station:'Energy Station',advisor:'Energy Advisor'})[layout.template]+(uk?' · З’єднання':' · Connections'):(uk ? '⚡ Обладнання · інвертори, АКБ, PV' : '⚡ Equipment · inverters, batteries, PV'), nav).value = 'equipment';
+      this._node('option', ['cloud_flow','energy_station','advisor','energy_map','smart_day'].includes(layout.template)?'⚡ '+({energy_map:'Energy Map',smart_day:'Smart Day',cloud_flow:'Cloud Flow',energy_station:'Energy Station',advisor:'Energy Advisor'})[layout.template]+(uk?' · З’єднання':' · Connections'):(uk ? '⚡ Обладнання · інвертори, АКБ, PV' : '⚡ Equipment · inverters, batteries, PV'), nav).value = 'equipment';
       [...(layout.template==='cloud_flow'?[]:this._fields.children)].forEach((section, i) => {
         section.dataset.section = String(i);
         this._node('option', section.querySelector('summary').textContent, nav).value = String(i);
@@ -10774,7 +11270,7 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
       const uk = languageOf(layout, this._hass) === 'uk';
 
       if ((layout.widgets || []).includes('power_flow')) {
-        const openEquipment=this._node('button',layout.template==='energy_station'?(uk?'Energy Station · З’єднання':'Energy Station · Connections'):(uk?'Налаштувати Power Flow: сутності, потужність і рамки':'Configure Power Flow: entities, power and borders'),parent);
+        const openEquipment=this._node('button',['energy_map','smart_day'].includes(layout.template)?(uk?'Прив’язки':'Connections'):layout.template==='energy_station'?(uk?'Energy Station · З’єднання':'Energy Station · Connections'):(uk?'Налаштувати Power Flow: сутності, потужність і рамки':'Configure Power Flow: entities, power and borders'),parent);
         openEquipment.type='button';openEquipment.onclick=()=>{this._activeSection='equipment';this._rows();};
       }
       // 1. Dashboard Layout Settings (Grid Columns & Metrics Grouping)
@@ -10792,6 +11288,14 @@ Grid input voltage. A reading of 0 V also helps detect an outage.|Напруга
         this._emit({ ...layout, gridColumns: Number(colsSelect.value) || 2 });
       };
 
+      if(layout.template==='compact'){
+        window.AnmaCompact.settings(layoutGroup,layout,uk?'uk':'en',patch=>{
+          const next=JSON.parse(JSON.stringify(layout));
+          next.widgetConfigs ||= {};
+          next.widgetConfigs.compact_group={...next.widgetConfigs.compact_group,...patch};
+          this._emit(next);
+        });
+      }
       const groupLabel = this._node('label', '', layoutGroup);
       const groupCheck = this._node('input', '', groupLabel);
       groupCheck.type = 'checkbox';
